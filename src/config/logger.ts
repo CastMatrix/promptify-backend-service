@@ -1,6 +1,18 @@
+import { createRequire } from 'node:module';
 import pino, { type Logger, type LoggerOptions } from 'pino';
 import type { AppConfig } from '@/config/env';
 import { requestContext } from '@/shared/infrastructure/logging/request-context';
+
+const nodeRequire = createRequire(__filename);
+
+function prettyTransportAvailable(): boolean {
+  try {
+    nodeRequire.resolve('pino-pretty');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const REDACT_PATHS = [
   'req.headers.authorization',
@@ -53,7 +65,7 @@ export function buildLoggerOptions(
     serializers: {
       err: pino.stdSerializers.err,
     },
-    ...(config.isDevelopment
+    ...(config.isDevelopment && prettyTransportAvailable()
       ? {
           transport: {
             target: 'pino-pretty',

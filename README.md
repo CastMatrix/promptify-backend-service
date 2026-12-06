@@ -138,24 +138,141 @@ Replace every placeholder in `.env` before starting the process. Staging and pro
 
 ## Docker setup
 
-The image is a multi-stage Node 22 Alpine build. The runtime stage drops development dependencies, runs as the non-root `app` user, and uses `tini` as PID 1 so `SIGTERM` reaches Node. No secrets are copied into the image. Build context excludes `.env`.
+Compose reads settings from `.env`. The API container receives that file, then replaces `DATABASE_URL` and `REDIS_URL` with the Docker network hostnames `postgres` and `redis`. Commands run on your machine, including migrations, keep using the `localhost` URLs in `.env`.
+
+The API image is a multi-stage Node 22 Alpine build. The runtime stage drops development dependencies, runs as the non-root user `app`, and uses `tini` so `SIGTERM` reaches Node. `.env` is not copied into the image. The image also does not include the TypeScript source, so `npm run db:migrate` and `npm run db:seed` are run on the host, not inside the API container.
+
+Start Docker Desktop and wait until the engine is running before any `docker` command.
+
+### 1. Create `.env`
+
+From the project directory:
 
 ```bash
-docker compose up --build
+copy .env.example .env
 ```
 
-Compose starts the API, PostgreSQL 16, and Redis 7 with named volumes and health checks. The API service overrides `DATABASE_URL` and `REDIS_URL` to the Compose network hostnames. Host PostgreSQL is published on `54329` so it does not collide with a local PostgreSQL on `5432`.
+On macOS or Linux, use `cp .env.example .env`.
 
-The Compose API environment is `NODE_ENV=development` with `COOKIE_SECURE=false` so the stack works over local HTTP. That file is a local development stack. A real deployment sets `NODE_ENV=production`, `COOKIE_SECURE=true`, terminates TLS in front of the process, and supplies secrets outside the image.
+Then edit `.env`:
 
-Migrations are not executed when the API process starts. Run them as a separate one-off command so multiple replicas cannot race schema changes:
+- Replace `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` with two different random strings of at least 32 characters.
+- Keep `NODE_ENV=development` and `COOKIE_SECURE=false` for local HTTP.
+- `POSTGRES_PASSWORD` must be the same password as the one inside `DATABASE_URL`.
+- `DATABASE_URL` must use `localhost` and `POSTGRES_PUBLISH_PORT`. The example is `localhost:5432` and database `promptify`.
+- Leave `POSTGRES_HOST=postgres`. That hostname is only for the API container.
+- Optional admin account: set both `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` in `.env`. The password must be at least 12 characters and include a lowercase letter, an uppercase letter, a number, and a symbol. If the password contains `$`, wrap it in single quotes.
+
+`POSTGRES_PUBLISH_PORT` defaults to `5432`. If the Windows service `postgresql-x64-18` is running, it already owns that port and pgAdmin will open the wrong server. Stop that service, or set `POSTGRES_PUBLISH_PORT` to a free port and use the same port in `DATABASE_URL`.
+
+### 2. Start PostgreSQL and Redis
 
 ```bash
-docker compose run --rm api npm run db:migrate
-docker compose run --rm api npm run db:seed
+docker compose up -d postgres redis
+docker compose ps
 ```
 
-The image build was not executed in the environment used to develop this repository because Docker was not installed there. `npm run build` succeeds and produces `dist/`.
+Wait until both services are `healthy`. Postgres is published on `POSTGRES_PUBLISH_PORT`. Redis is published on `REDIS_PORT` (`6379` in the example).
+
+### 3. Install dependencies, migrate, and seed
+
+These commands run on the host and use `DATABASE_URL` from `.env`.
+
+```bash
+npm ci
+npm run db:migrate
+npm run db:seed
+```
+
+`db:migrate` creates the tables. A second run prints nothing when the schema is already current. `db:seed` inserts the `user` and `admin` roles. It creates the administrator only when both admin variables are set, and it prints `Administrator account created.` The API refuses to start until the roles exist.
+
+### 4. Build and start the API
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f api
+```
+
+Leave the log stream with Ctrl+C. The containers keep running.
+
+Open:
+
+- API: `http://localhost:3000`
+- Liveness: `http://localhost:3000/health/live`
+- Readiness: `http://localhost:3000/health/ready`
+- Swagger: `http://localhost:3000/api-docs`
+
+Readiness is ready when `postgres`, `redis`, and `queue` are `up`.
+
+### 5. View tables in pgAdmin
+
+Register a server with:
+
+| Field                | Value                                                       |
+| -------------------- | ----------------------------------------------------------- |
+| Host                 | `127.0.0.1`                                                 |
+| Port                 | `POSTGRES_PUBLISH_PORT` from `.env` (`5432` in the example) |
+| Maintenance database | `promptify`                                                 |
+| Username             | `POSTGRES_USER` from `.env`                                 |
+| Password             | `POSTGRES_PASSWORD` from `.env`                             |
+
+Open **Databases → promptify → Schemas → public → Tables**. Right-click **users** and choose **View/Edit Data → All Rows**. Clicking the table name shows columns, not rows. The database named `postgres` does not contain these tables.
+
+From the terminal:
+
+```bash
+docker compose exec postgres psql -U postgres -d promptify -c "\dt"
+docker compose exec postgres psql -U postgres -d promptify -c "SELECT id, email, name, status FROM users;"
+```
+
+Change `-U postgres` and `-d promptify` if `POSTGRES_USER` or `POSTGRES_DB` in `.env` is different.
+
+### Everyday commands
+
+```bash
+docker compose ps
+docker compose logs -f api
+docker compose logs -f postgres
+docker compose logs -f redis
+docker compose restart api
+docker compose stop
+docker compose start
+docker compose down
+docker compose up -d --build
+```
+
+`docker compose down` stops the containers and keeps the database volume. `docker compose up -d` brings them back with the same data.
+
+Rebuild only the API after a code change:
+
+```bash
+docker compose up -d --build api
+```
+
+Run the API on the host instead of in Docker, while Postgres and Redis stay in Compose:
+
+```bash
+npm run dev
+```
+
+### Reset the database
+
+Postgres applies `POSTGRES_USER` and `POSTGRES_PASSWORD` only the first time the volume is created. Changing either value in `.env` does not update an existing volume. To start over:
+
+```bash
+docker compose down -v
+docker compose up -d postgres redis
+npm run db:migrate
+npm run db:seed
+docker compose up -d --build api
+```
+
+`down -v` deletes the Postgres and Redis volumes.
+
+### Production note
+
+This Compose file is for local HTTP. A real deployment sets `NODE_ENV=production` and `COOKIE_SECURE=true`, terminates TLS in front of the API, and runs `npm run db:migrate` once per release rather than from every replica.
 
 ## Database migrations
 
@@ -459,7 +576,7 @@ The automated checks that passed while this tree was built: unit tests, integrat
 
 What is still required before calling a deployment production-ready:
 
-- Docker was not available in the development environment, so `docker build` was not executed here. Confirm the image build and Compose startup in CI or locally.
+- Run migrations from the host with `npm run db:migrate`. The API image does not include the TypeScript migrate command.
 - Google sign-in needs a real OAuth client. The HTTP flow is tested with a fake client injected at the port. The live token exchange is implemented and not called in tests.
 - The email worker records an idempotent log. Connect it to a mail provider before relying on it for delivery.
 - Access tokens use HS256 until both PEM keys are configured.
