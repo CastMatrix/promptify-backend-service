@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: promptify_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d promptify_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      PORT: 3001
+      APP_URL: http://localhost:3001
+      API_PREFIX: /api/v1
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/promptify_test
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_ACCESS_SECRET: test-access-secret-must-be-at-least-32-chars
+      JWT_REFRESH_SECRET: test-refresh-secret-must-be-at-least-32-chars
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      JWT_ISSUER: promptify-backend
+      JWT_AUDIENCE: promptify-api
+      GOOGLE_CLIENT_ID: test-google-client-id
+      GOOGLE_CLIENT_SECRET: test-google-client-secret
+      GOOGLE_CALLBACK_URL: http://localhost:3001/api/v1/auth/google/callback
+      CORS_ORIGINS: http://localhost:3001
+      LOG_LEVEL: silent
+      ARGON2_MEMORY_COST: 4096
+      ARGON2_TIME_COST: 1
+      ARGON2_PARALLELISM: 1
+      TRUST_PROXY: 0
+      COOKIE_SECURE: false
+      COOKIE_SAME_SITE: lax
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_MAX: 10000
+      RATE_LIMIT_LOGIN_MAX: 3
+      RATE_LIMIT_REGISTER_MAX: 20
+      RATE_LIMIT_REFRESH_MAX: 1000
+      RATE_LIMIT_PREFIX: 'rl:test:'
+      BODY_LIMIT: 100kb
+      SHUTDOWN_TIMEOUT_MS: 5000
+      WORKERS_ENABLED: true
+      SWAGGER_ENABLED: true
+      REFRESH_REUSE_GRACE_MS: 0
+      PERMISSION_CACHE_TTL_SECONDS: 0
+      BULLMQ_ATTEMPTS: 3
+      BULLMQ_BACKOFF_MS: 100
+      BULLMQ_CONCURRENCY: 2
+      BULLMQ_JOB_TIMEOUT_MS: 10000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check formatting
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Integration tests
+        run: npm run test:integration
+      - name: Coverage
+        run: npm run test:coverage
+      - name: Production build
+        run: npm run build
+      - name: Dependency audit
+        run: npm audit --audit-level=high

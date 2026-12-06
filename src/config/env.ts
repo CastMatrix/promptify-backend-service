@@ -1,0 +1,402 @@
+import { z } from 'zod';
+import { isDuration } from '@/shared/utils/duration';
+
+const PLACEHOLDER =
+  /^(change[-_]?me|changeme|replace[-_]?me|secret|password|your-google-client-id|your-google-client-secret|xxx+)$/i;
+
+const durationString = z
+  .string()
+  .trim()
+  .refine(isDuration, 'Expected a duration such as 15m, 12h, or 7d');
+
+const environmentSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'staging', 'production']),
+    PORT: z.coerce.number().int().min(1).max(65535),
+    APP_URL: z.string().url(),
+    API_PREFIX: z
+      .string()
+      .trim()
+      .regex(/^\/api\/v\d+$/, 'API_PREFIX must look like /api/v1')
+      .default('/api/v1'),
+    DATABASE_URL: z.string().min(1),
+    DATABASE_SSL: z.enum(['true', 'false']).default('false'),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(50).default(0),
+    DATABASE_POOL_ACQUIRE_MS: z.coerce.number().int().min(1000).max(120_000).default(10_000),
+    DATABASE_POOL_IDLE_MS: z.coerce.number().int().min(1000).max(120_000).default(10_000),
+    DATABASE_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(5_000),
+    DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(15_000),
+    REDIS_URL: z.string().min(1),
+    JWT_ACCESS_SECRET: z.string().min(32),
+    JWT_REFRESH_SECRET: z.string().min(32),
+    JWT_ACCESS_EXPIRES_IN: durationString.default('15m'),
+    JWT_REFRESH_EXPIRES_IN: durationString.default('7d'),
+    JWT_ISSUER: z.string().trim().min(1).default('promptify-backend'),
+    JWT_AUDIENCE: z.string().trim().min(1).default('promptify-api'),
+    JWT_ACCESS_PRIVATE_KEY: z.string().optional(),
+    JWT_ACCESS_PUBLIC_KEY: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().trim().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().trim().min(1),
+    GOOGLE_CALLBACK_URL: z.string().url(),
+    OAUTH_SUCCESS_REDIRECT_URL: z.string().url().optional(),
+    OAUTH_FAILURE_REDIRECT_URL: z.string().url().optional(),
+    CORS_ORIGINS: z.string().trim().min(1),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    ARGON2_MEMORY_COST: z.coerce.number().int().min(8).max(1_048_576),
+    ARGON2_TIME_COST: z.coerce.number().int().min(1).max(10),
+    ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(16),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+    COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    COOKIE_DOMAIN: z.string().trim().min(1).optional(),
+    RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3_600_000).default(900_000),
+    RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100_000).default(300),
+    RATE_LIMIT_LOGIN_MAX: z.coerce.number().int().min(1).max(10_000).default(10),
+    RATE_LIMIT_REGISTER_MAX: z.coerce.number().int().min(1).max(10_000).default(5),
+    RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(1).max(10_000).default(30),
+    RATE_LIMIT_PREFIX: z.string().trim().min(1).default('rl:'),
+    BODY_LIMIT: z.string().trim().min(1).default('100kb'),
+    SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
+    WORKERS_ENABLED: z.enum(['true', 'false']).optional(),
+    SWAGGER_ENABLED: z.enum(['true', 'false']).optional(),
+    REFRESH_REUSE_GRACE_MS: z.coerce.number().int().min(0).max(60_000).default(10_000),
+    PERMISSION_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+    BULLMQ_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
+    BULLMQ_BACKOFF_MS: z.coerce.number().int().min(100).max(300_000).default(1_000),
+    BULLMQ_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
+    BULLMQ_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+    ADMIN_SEED_EMAIL: z.string().email().optional(),
+    ADMIN_SEED_PASSWORD: z.string().min(12).max(128).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const secureEnv = value.NODE_ENV === 'production' || value.NODE_ENV === 'staging';
+
+    if (!/^postgres(ql)?:\/\//.test(value.DATABASE_URL)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL must be a postgres:// or postgresql:// URL',
+      });
+    }
+    if (!/^rediss?:\/\//.test(value.REDIS_URL)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['REDIS_URL'],
+        message: 'REDIS_URL must be a redis:// or rediss:// URL',
+      });
+    }
+
+    const origins = value.CORS_ORIGINS.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    if (origins.length === 0 || origins.includes('*')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['CORS_ORIGINS'],
+        message: 'CORS_ORIGINS must be a comma-separated allowlist and cannot contain *',
+      });
+    }
+    for (const origin of origins) {
+      try {
+        const parsed = new URL(origin);
+        if (parsed.pathname !== '/' && parsed.pathname !== '') {
+          throw new Error('path');
+        }
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['CORS_ORIGINS'],
+          message: `Invalid CORS origin "${origin}"`,
+        });
+      }
+    }
+
+    if (value.DATABASE_POOL_MIN > value.DATABASE_POOL_MAX) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DATABASE_POOL_MIN'],
+        message: 'DATABASE_POOL_MIN cannot exceed DATABASE_POOL_MAX',
+      });
+    }
+
+    const privateKey = normalizePem(value.JWT_ACCESS_PRIVATE_KEY);
+    const publicKey = normalizePem(value.JWT_ACCESS_PUBLIC_KEY);
+    if (Boolean(privateKey) !== Boolean(publicKey)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_PRIVATE_KEY'],
+        message: 'JWT_ACCESS_PRIVATE_KEY and JWT_ACCESS_PUBLIC_KEY must be set together',
+      });
+    }
+    if (privateKey && !privateKey.includes('BEGIN')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_PRIVATE_KEY'],
+        message: 'JWT_ACCESS_PRIVATE_KEY must be a PEM private key',
+      });
+    }
+    if (publicKey && !publicKey.includes('BEGIN')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_PUBLIC_KEY'],
+        message: 'JWT_ACCESS_PUBLIC_KEY must be a PEM public key',
+      });
+    }
+
+    if (value.COOKIE_SAME_SITE === 'none') {
+      const secure = value.COOKIE_SECURE ? value.COOKIE_SECURE === 'true' : secureEnv;
+      if (!secure) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['COOKIE_SAME_SITE'],
+          message: 'COOKIE_SAME_SITE=none requires COOKIE_SECURE=true',
+        });
+      }
+    }
+
+    if (secureEnv) {
+      for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+        if (PLACEHOLDER.test(value[key]) || value[key].toLowerCase().includes('change-me')) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} uses an insecure placeholder`,
+          });
+        }
+      }
+      if (
+        PLACEHOLDER.test(value.GOOGLE_CLIENT_ID) ||
+        PLACEHOLDER.test(value.GOOGLE_CLIENT_SECRET)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['GOOGLE_CLIENT_ID'],
+          message: 'Google OAuth credentials must be replaced before staging or production',
+        });
+      }
+      if (value.COOKIE_SECURE === 'false') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['COOKIE_SECURE'],
+          message: 'COOKIE_SECURE cannot be false in staging or production',
+        });
+      }
+      if (value.ARGON2_MEMORY_COST < 19456 || value.ARGON2_TIME_COST < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ARGON2_MEMORY_COST'],
+          message:
+            'Production Argon2id parameters must be at least memoryCost 19456 and timeCost 2',
+        });
+      }
+    }
+
+    if (Boolean(value.ADMIN_SEED_EMAIL) !== Boolean(value.ADMIN_SEED_PASSWORD)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ADMIN_SEED_EMAIL'],
+        message: 'ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD must be set together',
+      });
+    }
+  });
+
+export interface AppConfig {
+  nodeEnv: 'development' | 'test' | 'staging' | 'production';
+  isProduction: boolean;
+  isStaging: boolean;
+  isTest: boolean;
+  isDevelopment: boolean;
+  port: number;
+  appUrl: string;
+  apiPrefix: string;
+  logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+  databaseUrl: string;
+  redisUrl: string;
+  trustProxy: number;
+  bodyLimit: string;
+  shutdownTimeoutMs: number;
+  workersEnabled: boolean;
+  swaggerEnabled: boolean;
+  exposeInternalErrors: boolean;
+  database: {
+    ssl: boolean;
+    poolMax: number;
+    poolMin: number;
+    poolAcquireMs: number;
+    poolIdleMs: number;
+    connectionTimeoutMs: number;
+    statementTimeoutMs: number;
+  };
+  jwt: {
+    accessSecret: string;
+    refreshSecret: string;
+    accessExpiresIn: string;
+    refreshExpiresIn: string;
+    issuer: string;
+    audience: string;
+    accessPrivateKey: string | null;
+    accessPublicKey: string | null;
+    algorithm: 'RS256' | 'HS256';
+  };
+  google: {
+    clientId: string;
+    clientSecret: string;
+    callbackUrl: string;
+    successRedirectUrl: string | null;
+    failureRedirectUrl: string | null;
+  };
+  corsOrigins: string[];
+  argon2: {
+    memoryCost: number;
+    timeCost: number;
+    parallelism: number;
+  };
+  cookies: {
+    secure: boolean;
+    sameSite: 'lax' | 'strict' | 'none';
+    domain?: string;
+    refreshPath: string;
+    oauthStateTtlMs: number;
+  };
+  rateLimit: {
+    windowMs: number;
+    max: number;
+    loginMax: number;
+    registerMax: number;
+    refreshMax: number;
+    prefix: string;
+  };
+  refreshReuseGraceMs: number;
+  permissionCacheTtlSeconds: number;
+  bullmq: {
+    attempts: number;
+    backoffMs: number;
+    concurrency: number;
+    jobTimeoutMs: number;
+  };
+  adminSeed: {
+    email: string | null;
+    password: string | null;
+  };
+}
+
+function normalizePem(value: string | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  const normalized = value.replace(/\\n/g, '\n').trim();
+  return normalized.length > 0 ? normalized : null;
+}
+
+function blankToUndefined(source: NodeJS.ProcessEnv): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(source).map(([key, value]) => [key, value === '' ? undefined : value]),
+  );
+}
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = environmentSchema.safeParse(blankToUndefined(source));
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+
+  const env = parsed.data;
+  const secureEnv = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
+  const privateKey = normalizePem(env.JWT_ACCESS_PRIVATE_KEY);
+  const publicKey = normalizePem(env.JWT_ACCESS_PUBLIC_KEY);
+  const cookieSecure = env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : secureEnv;
+  const workersEnabled = env.WORKERS_ENABLED
+    ? env.WORKERS_ENABLED === 'true'
+    : env.NODE_ENV !== 'test';
+  const swaggerEnabled = env.SWAGGER_ENABLED
+    ? env.SWAGGER_ENABLED === 'true'
+    : env.NODE_ENV === 'development';
+
+  return {
+    nodeEnv: env.NODE_ENV,
+    isProduction: env.NODE_ENV === 'production',
+    isStaging: env.NODE_ENV === 'staging',
+    isTest: env.NODE_ENV === 'test',
+    isDevelopment: env.NODE_ENV === 'development',
+    port: env.PORT,
+    appUrl: env.APP_URL.replace(/\/$/, ''),
+    apiPrefix: env.API_PREFIX,
+    logLevel: env.LOG_LEVEL,
+    databaseUrl: env.DATABASE_URL,
+    redisUrl: env.REDIS_URL,
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: env.BODY_LIMIT,
+    shutdownTimeoutMs: env.SHUTDOWN_TIMEOUT_MS,
+    workersEnabled,
+    swaggerEnabled,
+    exposeInternalErrors: env.NODE_ENV === 'development',
+    database: {
+      ssl: env.DATABASE_SSL === 'true',
+      poolMax: env.DATABASE_POOL_MAX,
+      poolMin: env.DATABASE_POOL_MIN,
+      poolAcquireMs: env.DATABASE_POOL_ACQUIRE_MS,
+      poolIdleMs: env.DATABASE_POOL_IDLE_MS,
+      connectionTimeoutMs: env.DATABASE_CONNECTION_TIMEOUT_MS,
+      statementTimeoutMs: env.DATABASE_STATEMENT_TIMEOUT_MS,
+    },
+    jwt: {
+      accessSecret: env.JWT_ACCESS_SECRET,
+      refreshSecret: env.JWT_REFRESH_SECRET,
+      accessExpiresIn: env.JWT_ACCESS_EXPIRES_IN,
+      refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN,
+      issuer: env.JWT_ISSUER,
+      audience: env.JWT_AUDIENCE,
+      accessPrivateKey: privateKey,
+      accessPublicKey: publicKey,
+      algorithm: privateKey && publicKey ? 'RS256' : 'HS256',
+    },
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      callbackUrl: env.GOOGLE_CALLBACK_URL,
+      successRedirectUrl: env.OAUTH_SUCCESS_REDIRECT_URL ?? null,
+      failureRedirectUrl: env.OAUTH_FAILURE_REDIRECT_URL ?? null,
+    },
+    corsOrigins: env.CORS_ORIGINS.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    argon2: {
+      memoryCost: env.ARGON2_MEMORY_COST,
+      timeCost: env.ARGON2_TIME_COST,
+      parallelism: env.ARGON2_PARALLELISM,
+    },
+    cookies: {
+      secure: cookieSecure,
+      sameSite: env.COOKIE_SAME_SITE,
+      ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+      refreshPath: `${env.API_PREFIX}/auth`,
+      oauthStateTtlMs: 10 * 60 * 1000,
+    },
+    rateLimit: {
+      windowMs: env.RATE_LIMIT_WINDOW_MS,
+      max: env.RATE_LIMIT_MAX,
+      loginMax: env.RATE_LIMIT_LOGIN_MAX,
+      registerMax: env.RATE_LIMIT_REGISTER_MAX,
+      refreshMax: env.RATE_LIMIT_REFRESH_MAX,
+      prefix: env.RATE_LIMIT_PREFIX,
+    },
+    refreshReuseGraceMs: env.REFRESH_REUSE_GRACE_MS,
+    permissionCacheTtlSeconds: env.PERMISSION_CACHE_TTL_SECONDS,
+    bullmq: {
+      attempts: env.BULLMQ_ATTEMPTS,
+      backoffMs: env.BULLMQ_BACKOFF_MS,
+      concurrency: env.BULLMQ_CONCURRENCY,
+      jobTimeoutMs: env.BULLMQ_JOB_TIMEOUT_MS,
+    },
+    adminSeed: {
+      email: env.ADMIN_SEED_EMAIL?.trim().toLowerCase() ?? null,
+      password: env.ADMIN_SEED_PASSWORD ?? null,
+    },
+  };
+}
