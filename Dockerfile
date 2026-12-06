@@ -15,6 +15,7 @@ RUN apk add --no-cache tini \
   && adduser -S app -G app
 WORKDIR /app
 ENV NODE_ENV=production
+ENV TZ=UTC
 COPY --from=build --chown=app:app /app/node_modules ./node_modules
 COPY --from=build --chown=app:app /app/dist ./dist
 COPY --from=build --chown=app:app /app/package.json ./package.json

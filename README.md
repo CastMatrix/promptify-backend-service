@@ -138,7 +138,7 @@ Replace every placeholder in `.env` before starting the process. Staging and pro
 
 ## Docker setup
 
-Compose reads settings from `.env`. The API container receives that file, then replaces `DATABASE_URL` and `REDIS_URL` with the Docker network hostnames `postgres` and `redis`. Commands run on your machine, including migrations, keep using the `localhost` URLs in `.env`.
+Compose reads settings from `.env`. The API container receives that file, then replaces `DATABASE_URL` with the PgBouncer hostname and `REDIS_URL` with the Redis hostname. Commands run on your machine, including migrations, keep using the direct Postgres URL in `.env`.
 
 The API image is a multi-stage Node 22 Alpine build. The runtime stage drops development dependencies, runs as the non-root user `app`, and uses `tini` so `SIGTERM` reaches Node. `.env` is not copied into the image. The image also does not include the TypeScript source, so `npm run db:migrate` and `npm run db:seed` are run on the host, not inside the API container.
 
@@ -160,19 +160,21 @@ Then edit `.env`:
 - Keep `NODE_ENV=development` and `COOKIE_SECURE=false` for local HTTP.
 - `POSTGRES_PASSWORD` must be the same password as the one inside `DATABASE_URL`.
 - `DATABASE_URL` must use `localhost` and `POSTGRES_PUBLISH_PORT`. The example is `localhost:5432` and database `promptify`.
-- Leave `POSTGRES_HOST=postgres`. That hostname is only for the API container.
+- Leave `POSTGRES_HOST=postgres` and `PGBOUNCER_HOST=pgbouncer`. Those names work only on the Docker network. The API connects to PgBouncer. PgBouncer connects to Postgres.
 - Optional admin account: set both `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` in `.env`. The password must be at least 12 characters and include a lowercase letter, an uppercase letter, a number, and a symbol. If the password contains `$`, wrap it in single quotes.
 
 `POSTGRES_PUBLISH_PORT` defaults to `5432`. If the Windows service `postgresql-x64-18` is running, it already owns that port and pgAdmin will open the wrong server. Stop that service, or set `POSTGRES_PUBLISH_PORT` to a free port and use the same port in `DATABASE_URL`.
 
-### 2. Start PostgreSQL and Redis
+### 2. Start PostgreSQL, PgBouncer, and Redis
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres pgbouncer redis
 docker compose ps
 ```
 
-Wait until both services are `healthy`. Postgres is published on `POSTGRES_PUBLISH_PORT`. Redis is published on `REDIS_PORT` (`6379` in the example).
+Wait until all three services are `healthy`. Postgres is published on `POSTGRES_PUBLISH_PORT` (`5432`) for pgAdmin and migrations. PgBouncer is published on `PGBOUNCER_PUBLISH_PORT` (`6432`). Redis is published on `REDIS_PORT` (`6379`).
+
+PgBouncer uses transaction pooling. Many API connections share a smaller set of Postgres connections (`PGBOUNCER_DEFAULT_POOL_SIZE`). Do not point `npm run db:migrate`, `npm run db:seed`, or pgAdmin at port `6432`. Schema changes and an interactive session need a direct Postgres connection.
 
 ### 3. Install dependencies, migrate, and seed
 
@@ -277,6 +279,8 @@ This Compose file is for local HTTP. A real deployment sets `NODE_ENV=production
 ## Database migrations
 
 Schema changes live in `src/database/migrations` and run through Umzug. The application never calls `sequelize.sync()`, including `alter` and `force`.
+
+Timestamp columns are `timestamptz` (`timestamp with time zone`). PostgreSQL stores those instants in UTC. Sequelize sets every connection to `UTC`, the API returns dates as ISO-8601 strings with a `Z` suffix, and the Docker image sets `TZ=UTC`. A plain `timestamp` column, if one is introduced, is converted by migration `20261206000003-enforce-timestamptz`. pgAdmin may still display a time in your local zone; the stored value remains UTC.
 
 ```bash
 npm run db:migrate

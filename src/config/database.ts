@@ -5,6 +5,10 @@ import type { AppConfig } from '@/config/env';
 export function createSequelize(config: AppConfig, logger?: Logger): Sequelize {
   return new Sequelize(config.databaseUrl, {
     dialect: 'postgres',
+    // Every connection runs SET TIME ZONE 'UTC'. Instants are stored in timestamptz.
+    // PgBouncer transaction pooling clears that session setting between transactions.
+    // The database default timezone is also UTC, so recycled server connections stay correct.
+    timezone: 'UTC',
     logging:
       config.isDevelopment && logger
         ? (sql: string) => {
