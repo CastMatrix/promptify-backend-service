@@ -46,8 +46,7 @@ services:
 
   redis:
     image: ${REDIS_IMAGE}
-    command:
-      ['redis-server', '--appendonly', '${REDIS_APPENDONLY}', '--port', '${REDIS_PORT}']
+    command: ['redis-server', '--appendonly', '${REDIS_APPENDONLY}', '--port', '${REDIS_PORT}']
     ports:
       - '${REDIS_PORT}:${REDIS_PORT}'
     volumes:
