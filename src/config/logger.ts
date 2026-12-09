@@ -22,6 +22,8 @@ export const REDACT_PATHS = [
   'req.body.refreshToken',
   'req.body.accessToken',
   'req.body.code',
+  'req.query.code',
+  'req.body.imageBase64',
   'req.body.id_token',
   'req.body.clientSecret',
   'password',
@@ -47,6 +49,11 @@ export const REDACT_PATHS = [
   '*.id_token',
   '*.clientSecret',
   '*.code',
+  '*.imageBase64',
+  'access_token',
+  'refresh_token',
+  '*.access_token',
+  '*.refresh_token',
 ];
 
 export function buildLoggerOptions(

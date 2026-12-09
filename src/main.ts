@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { preferIpv4 } from '@/config/network';
 import { loadEnv } from '@/config/env';
 import { createLogger } from '@/config/logger';
 import { createContainer } from '@/app/container';
@@ -7,6 +8,7 @@ import { startServer } from '@/app/server';
 import { registerShutdown } from '@/app/shutdown';
 
 async function main(): Promise<void> {
+  preferIpv4();
   dotenv.config(process.env.ENV_FILE ? { path: process.env.ENV_FILE } : undefined);
   const config = loadEnv();
   const logger = createLogger(config);

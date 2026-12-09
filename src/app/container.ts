@@ -70,6 +70,17 @@ import {
   UpsertMeetup,
 } from '@/modules/couples/application/use-cases/meetup-milestones';
 import { CoupleController } from '@/modules/couples/presentation/controllers/couple.controller';
+import { CallSpotify } from '@/modules/spotify/application/use-cases/call-spotify';
+import {
+  CompleteSpotify,
+  ConnectSpotify,
+  DisconnectSpotify,
+  GetSpotifyConnection,
+} from '@/modules/spotify/application/use-cases/spotify-account';
+import { RedisOAuthStateStore } from '@/modules/spotify/infrastructure/redis-oauth-state-store';
+import { SequelizeSpotifyConnectionRepository } from '@/modules/spotify/infrastructure/persistence/repositories/sequelize-spotify-connection.repository';
+import { SpotifyWebClient } from '@/modules/spotify/infrastructure/spotify-web-client';
+import { SpotifyController } from '@/modules/spotify/presentation/controllers/spotify.controller';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
 import type { SessionRepository } from '@/modules/auth/domain/repositories/session-repository';
 
@@ -85,6 +96,7 @@ export interface AppContainer {
   authController: AuthController;
   userController: UserController;
   coupleController: CoupleController;
+  spotifyController: SpotifyController;
   roleController: RoleController;
   emailQueue: EmailNotificationQueue;
   close: () => Promise<void>;
@@ -262,6 +274,30 @@ export async function createContainer(
     }),
   });
 
+  const spotifyGateway = new SpotifyWebClient(
+    config.spotify
+      ? {
+          clientId: config.spotify.clientId,
+          clientSecret: config.spotify.clientSecret,
+          redirectUri: config.spotify.redirectUri,
+        }
+      : null,
+  );
+  const spotifyConnections = new SequelizeSpotifyConnectionRepository();
+  const spotifyController = new SpotifyController({
+    connectSpotify: new ConnectSpotify(spotifyGateway, new RedisOAuthStateStore(redis)),
+    completeSpotify: new CompleteSpotify(
+      spotifyGateway,
+      new RedisOAuthStateStore(redis),
+      spotifyConnections,
+    ),
+    getSpotifyConnection: new GetSpotifyConnection(spotifyConnections),
+    disconnectSpotify: new DisconnectSpotify(spotifyConnections),
+    callSpotify: new CallSpotify(spotifyGateway, spotifyConnections),
+    successRedirectUrl: config.spotify?.successRedirectUrl ?? null,
+    failureRedirectUrl: config.spotify?.failureRedirectUrl ?? null,
+  });
+
   const workers = startWorkers(config, logger);
 
   return {
@@ -276,6 +312,7 @@ export async function createContainer(
     authController,
     userController,
     coupleController,
+    spotifyController,
     roleController,
     emailQueue,
     close: async () => {

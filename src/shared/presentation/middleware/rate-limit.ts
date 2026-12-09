@@ -122,3 +122,28 @@ export function createJoinHomeRateLimiter(
   };
   return rateLimit(options);
 }
+
+/** Spotify Web API calls are limited per authenticated user. */
+export const SPOTIFY_CALL_MAX = 120;
+export const SPOTIFY_WINDOW_MS = 15 * 60 * 1000;
+
+export function createUserRateLimiter(
+  redis: Redis,
+  prefix: string,
+  limit: number,
+  windowMs: number,
+) {
+  const options: Partial<Options> = {
+    windowMs,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: false,
+    store: redisStore(redis, prefix),
+    keyGenerator: (req: Request) => req.auth?.userId ?? normalizeIp(req.ip),
+    handler: (_req: Request, _res, next) => {
+      next(new RateLimitError());
+    },
+  };
+  return rateLimit(options);
+}

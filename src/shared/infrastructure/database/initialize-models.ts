@@ -17,6 +17,7 @@ import {
   initAuthModels,
 } from '@/modules/auth/infrastructure/persistence/models/auth.model';
 import { initCoupleModels } from '@/modules/couples/infrastructure/persistence/models/couple.model';
+import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
 
 let initialized = false;
 
@@ -28,6 +29,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initUserModel(sequelize);
   initAuthModels(sequelize);
   initCoupleModels(sequelize);
+  initSpotifyModels(sequelize);
 
   UserModel.belongsToMany(RoleModel, {
     through: UserRoleModel,

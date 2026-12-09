@@ -1,5 +1,6 @@
 import type { AppConfig } from '@/config/env';
 import { coupleOpenApiPaths } from '@/config/couple-openapi';
+import { spotifyOpenApiPaths } from '@/config/spotify-openapi';
 
 const errorSchema = {
   type: 'object',
@@ -110,7 +111,17 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         'Modular monolith API. Access tokens use Authorization: Bearer. Refresh tokens are rotated and may be sent as an HTTP-only cookie or in the JSON body for non-browser clients. Do not store refresh tokens in localStorage.',
     },
     servers: [{ url: config.appUrl }],
-    tags: [{ name: 'Auth' }, { name: 'Users' }, { name: 'Roles' }, { name: 'Couples' }],
+    tags: [
+      { name: 'Auth' },
+      { name: 'Users' },
+      { name: 'Roles' },
+      { name: 'Couples' },
+      {
+        name: 'Spotify',
+        description:
+          'Link a Spotify account, then call any personal-tier Web API path under /spotify. Catalog routes forward one Spotify endpoint each.',
+      },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
@@ -119,6 +130,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     },
     paths: {
       ...coupleOpenApiPaths(prefix),
+      ...spotifyOpenApiPaths(prefix),
       [`${prefix}/auth/register`]: {
         post: {
           tags: ['Auth'],

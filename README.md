@@ -103,36 +103,38 @@ Replace every placeholder in `.env` before starting the process. Staging and pro
 
 `src/config/env.ts` validates `process.env` at startup and fails the process when a required value is missing or unsafe. Business modules import the typed `AppConfig`. They do not read `process.env`.
 
-| Variable                                                                             | Purpose                                                               |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `NODE_ENV`                                                                           | `development`, `test`, `staging`, or `production`                     |
-| `PORT`                                                                               | HTTP port                                                             |
-| `APP_URL`                                                                            | Public application origin                                             |
-| `API_PREFIX`                                                                         | Version prefix, default `/api/v1`                                     |
-| `DATABASE_URL`                                                                       | PostgreSQL URL                                                        |
-| `DATABASE_SSL`                                                                       | `true` enables TLS with certificate verification                      |
-| `DATABASE_POOL_*`, `DATABASE_CONNECTION_TIMEOUT_MS`, `DATABASE_STATEMENT_TIMEOUT_MS` | Pool and statement limits                                             |
-| `REDIS_URL`                                                                          | Redis URL (`redis://` or `rediss://`)                                 |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                            | HMAC secrets, at least 32 characters                                  |
-| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`                                    | Durations such as `15m` and `7d`                                      |
-| `JWT_ISSUER`, `JWT_AUDIENCE`                                                         | Access-token checks                                                   |
-| `JWT_ACCESS_PRIVATE_KEY`, `JWT_ACCESS_PUBLIC_KEY`                                    | Optional PEM pair. Both or neither. Enables RS256                     |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`                    | Google OAuth                                                          |
-| `OAUTH_SUCCESS_REDIRECT_URL`, `OAUTH_FAILURE_REDIRECT_URL`                           | Optional browser redirects. Tokens are not placed in the URL          |
-| `CORS_ORIGINS`                                                                       | Comma-separated origins. `*` is rejected                              |
-| `LOG_LEVEL`                                                                          | Pino level                                                            |
-| `ARGON2_MEMORY_COST`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`                       | Argon2id parameters                                                   |
-| `TRUST_PROXY`                                                                        | Hop count, `0`–`5`. Never boolean `true`                              |
-| `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `COOKIE_DOMAIN`                                 | Refresh and OAuth-state cookies                                       |
-| `RATE_LIMIT_*`                                                                       | Window, global/login/register/refresh/join ceilings, Redis key prefix |
-| `BODY_LIMIT`                                                                         | JSON body limit, default `2mb`                                        |
-| `SHUTDOWN_TIMEOUT_MS`                                                                | Graceful shutdown budget                                              |
-| `WORKERS_ENABLED`                                                                    | Start the BullMQ worker in this process                               |
-| `SWAGGER_ENABLED`                                                                    | Serve `/api-docs`. Defaults on only in development                    |
-| `REFRESH_REUSE_GRACE_MS`                                                             | Concurrent-refresh grace window. `0` disables it                      |
-| `PERMISSION_CACHE_TTL_SECONDS`                                                       | RBAC cache TTL. `0` disables the cache                                |
-| `BULLMQ_*`                                                                           | Attempts, backoff, concurrency, job timeout                           |
-| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`                                            | Optional bootstrap admin. Both or neither                             |
+| Variable                                                                             | Purpose                                                                   |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                           | `development`, `test`, `staging`, or `production`                         |
+| `PORT`                                                                               | HTTP port                                                                 |
+| `APP_URL`                                                                            | Public application origin                                                 |
+| `API_PREFIX`                                                                         | Version prefix, default `/api/v1`                                         |
+| `DATABASE_URL`                                                                       | PostgreSQL URL                                                            |
+| `DATABASE_SSL`                                                                       | `true` enables TLS with certificate verification                          |
+| `DATABASE_POOL_*`, `DATABASE_CONNECTION_TIMEOUT_MS`, `DATABASE_STATEMENT_TIMEOUT_MS` | Pool and statement limits                                                 |
+| `REDIS_URL`                                                                          | Redis URL (`redis://` or `rediss://`)                                     |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                            | HMAC secrets, at least 32 characters                                      |
+| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`                                    | Durations such as `15m` and `7d`                                          |
+| `JWT_ISSUER`, `JWT_AUDIENCE`                                                         | Access-token checks                                                       |
+| `JWT_ACCESS_PRIVATE_KEY`, `JWT_ACCESS_PUBLIC_KEY`                                    | Optional PEM pair. Both or neither. Enables RS256                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`                    | Google OAuth                                                              |
+| `OAUTH_SUCCESS_REDIRECT_URL`, `OAUTH_FAILURE_REDIRECT_URL`                           | Optional browser redirects. Tokens are not placed in the URL              |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`                 | Optional. All three enable the Spotify Web API proxy                      |
+| `SPOTIFY_SUCCESS_REDIRECT_URL`, `SPOTIFY_FAILURE_REDIRECT_URL`                       | Optional browser redirects after linking Spotify. Tokens stay off the URL |
+| `CORS_ORIGINS`                                                                       | Comma-separated origins. `*` is rejected                                  |
+| `LOG_LEVEL`                                                                          | Pino level                                                                |
+| `ARGON2_MEMORY_COST`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`                       | Argon2id parameters                                                       |
+| `TRUST_PROXY`                                                                        | Hop count, `0`–`5`. Never boolean `true`                                  |
+| `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `COOKIE_DOMAIN`                                 | Refresh and OAuth-state cookies                                           |
+| `RATE_LIMIT_*`                                                                       | Window, global/login/register/refresh/join ceilings, Redis key prefix     |
+| `BODY_LIMIT`                                                                         | JSON body limit, default `2mb`                                            |
+| `SHUTDOWN_TIMEOUT_MS`                                                                | Graceful shutdown budget                                                  |
+| `WORKERS_ENABLED`                                                                    | Start the BullMQ worker in this process                                   |
+| `SWAGGER_ENABLED`                                                                    | Serve `/api-docs`. Defaults on only in development                        |
+| `REFRESH_REUSE_GRACE_MS`                                                             | Concurrent-refresh grace window. `0` disables it                          |
+| `PERMISSION_CACHE_TTL_SECONDS`                                                       | RBAC cache TTL. `0` disables the cache                                    |
+| `BULLMQ_*`                                                                           | Attempts, backoff, concurrency, job timeout                               |
+| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`                                            | Optional bootstrap admin. Both or neither                                 |
 
 `.env.example` contains placeholders only. Do not commit a real `.env`.
 
@@ -401,6 +403,18 @@ Presenting a token that was already rotated, outside the grace window, is reuse.
 7. New Google users are created without a password and receive the `user` role.
 8. If the success redirect is unset, the callback returns the same JSON token payload as login. If it is set, the refresh cookie is set and the browser is redirected with no tokens in the query string. Failures redirect to `OAUTH_FAILURE_REDIRECT_URL?error=oauth_failed` when that URL is set.
 
+## Spotify
+
+Spotify does not sign users into Promptify. A signed-in user links a Spotify account, and the API forwards the personal-tier [Spotify Web API](https://developer.spotify.com/personal/documentation/web-api).
+
+1. In the Spotify dashboard, add `SPOTIFY_REDIRECT_URI`. Locally that is `http://localhost:3000/api/v1/spotify/callback`.
+2. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REDIRECT_URI` together. Leave them empty to start without Spotify. Calls then return 409 with `Spotify is not configured`.
+3. `POST /api/v1/spotify/connect` returns `authorizationUrl`. The state is stored in Redis for 10 minutes and can be used once.
+4. Spotify calls `GET /api/v1/spotify/callback`. Tokens are saved on `spotify_connections` and are not included in API responses. Optional success and failure redirects also omit tokens.
+5. `GET /api/v1/spotify/operations` lists every mirrored operation. Call the Spotify path under `/api/v1/spotify`, for example `GET /api/v1/spotify/search?q=miles&type=track`.
+6. A playlist cover is `PUT /api/v1/spotify/playlists/{playlist_id}/images` with JSON `{ "imageBase64": "..." }`. The service sends Spotify a JPEG of at most 256KB.
+7. Access tokens refresh on their own. `DELETE /api/v1/spotify/connection` removes the link. Spotify calls are limited to 120 per 15 minutes per user.
+
 ## RBAC implementation
 
 Tables: `users`, `roles`, `permissions`, `user_roles`, `role_permissions`.
@@ -505,6 +519,7 @@ In Kubernetes, set `terminationGracePeriodSeconds` above `SHUTDOWN_TIMEOUT_MS`, 
 - Queries go through Sequelize bindings. List sorting and filtering use allowlists. User-controlled strings are not concatenated into SQL. Sequelize does not make a hand-written `sequelize.query` safe if you interpolate input into it.
 - Passwords are Argon2id. Refresh tokens are random and stored only as hashes. Rotation uses a conditional update. Reuse revokes the session.
 - OAuth state is a cookie checked on the callback. Google ID tokens are verified for signature, issuer, audience, and verified email. Linking uses the Google subject.
+- Spotify tokens and cover images are redacted from logs. The connection status route does not return them. Spotify OAuth state is single-use and stored in Redis.
 - Profile update schemas are strict. Roles, password hashes, and status cannot be patched through the profile route.
 - Role assignment cannot grant permissions the actor does not already have.
 - Production and staging reject placeholder secrets and weak Argon2 settings.

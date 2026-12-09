@@ -41,6 +41,11 @@ const environmentSchema = z
     GOOGLE_CALLBACK_URL: z.string().url(),
     OAUTH_SUCCESS_REDIRECT_URL: z.string().url().optional(),
     OAUTH_FAILURE_REDIRECT_URL: z.string().url().optional(),
+    SPOTIFY_CLIENT_ID: z.string().trim().min(1).optional(),
+    SPOTIFY_CLIENT_SECRET: z.string().trim().min(1).optional(),
+    SPOTIFY_REDIRECT_URI: z.string().url().optional(),
+    SPOTIFY_SUCCESS_REDIRECT_URL: z.string().url().optional(),
+    SPOTIFY_FAILURE_REDIRECT_URL: z.string().url().optional(),
     CORS_ORIGINS: z.string().trim().min(1),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
@@ -193,6 +198,43 @@ const environmentSchema = z
             'Production Argon2id parameters must be at least memoryCost 19456 and timeCost 2',
         });
       }
+      if (
+        value.SPOTIFY_CLIENT_ID &&
+        (PLACEHOLDER.test(value.SPOTIFY_CLIENT_ID) ||
+          PLACEHOLDER.test(value.SPOTIFY_CLIENT_SECRET ?? '') ||
+          value.SPOTIFY_CLIENT_ID.toLowerCase().includes('your-spotify'))
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['SPOTIFY_CLIENT_ID'],
+          message: 'Spotify credentials must be replaced before staging or production',
+        });
+      }
+    }
+
+    const spotifyValues = [
+      value.SPOTIFY_CLIENT_ID,
+      value.SPOTIFY_CLIENT_SECRET,
+      value.SPOTIFY_REDIRECT_URI,
+    ];
+    const spotifyCount = spotifyValues.filter(Boolean).length;
+    if (spotifyCount > 0 && spotifyCount < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SPOTIFY_CLIENT_ID'],
+        message:
+          'SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, and SPOTIFY_REDIRECT_URI must be set together',
+      });
+    }
+    if (
+      (value.SPOTIFY_SUCCESS_REDIRECT_URL || value.SPOTIFY_FAILURE_REDIRECT_URL) &&
+      spotifyCount < 3
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SPOTIFY_REDIRECT_URI'],
+        message: 'Spotify redirect URLs require Spotify client credentials',
+      });
     }
 
     if (Boolean(value.ADMIN_SEED_EMAIL) !== Boolean(value.ADMIN_SEED_PASSWORD)) {
@@ -249,6 +291,13 @@ export interface AppConfig {
     successRedirectUrl: string | null;
     failureRedirectUrl: string | null;
   };
+  spotify: {
+    clientId: string;
+    clientSecret: string;
+    redirectUri: string;
+    successRedirectUrl: string | null;
+    failureRedirectUrl: string | null;
+  } | null;
   corsOrigins: string[];
   argon2: {
     memoryCost: number;
@@ -365,6 +414,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       successRedirectUrl: env.OAUTH_SUCCESS_REDIRECT_URL ?? null,
       failureRedirectUrl: env.OAUTH_FAILURE_REDIRECT_URL ?? null,
     },
+    spotify:
+      env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET && env.SPOTIFY_REDIRECT_URI
+        ? {
+            clientId: env.SPOTIFY_CLIENT_ID,
+            clientSecret: env.SPOTIFY_CLIENT_SECRET,
+            redirectUri: env.SPOTIFY_REDIRECT_URI,
+            successRedirectUrl: env.SPOTIFY_SUCCESS_REDIRECT_URL ?? null,
+            failureRedirectUrl: env.SPOTIFY_FAILURE_REDIRECT_URL ?? null,
+          }
+        : null,
     corsOrigins: env.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
