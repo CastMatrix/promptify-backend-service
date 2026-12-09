@@ -1,0 +1,152 @@
+import { NotFoundError } from '@/shared/errors/app-error';
+import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
+import { PRESENCE_WINDOW_MS, snapPreset } from '@/modules/couples/domain/catalog';
+import { togetherDays } from '@/modules/couples/domain/time';
+import type {
+  HomeRecord,
+  MemoryRecord,
+  MilestoneRecord,
+  MoodState,
+  SeatRole,
+} from '@/modules/couples/domain/types';
+import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
+
+export interface MemberView {
+  id: string;
+  name: string;
+  role: SeatRole;
+}
+
+export interface HomeView {
+  id: string;
+  status: HomeRecord['status'];
+  inviteCode: string | null;
+  linkedAt: string | null;
+  togetherDays: number;
+  you: MemberView;
+  partner: MemberView | null;
+  presence: { partnerOnline: boolean };
+  distance: { together: boolean; kilometers: number };
+  moods: { yours: MoodState | null; partner: MoodState | null };
+  meetup: { title: string; meetupAt: string } | null;
+}
+
+export interface MemoryView {
+  id: string;
+  kind: MemoryRecord['kind'];
+  title: string;
+  createdAt: string;
+  authorId: string;
+  note: string | null;
+  strokes: MemoryRecord['strokes'];
+  snap: { id: string; label: string; color: string } | null;
+  reaction: { emoji: string } | null;
+}
+
+export interface QuestionView {
+  number: number;
+  prompt: string;
+  streak: number;
+  yourAnswer: string | null;
+  partnerAnswer: string | null;
+  partnerHasAnswered: boolean;
+  locked: boolean;
+}
+
+export interface MilestoneView {
+  id: string;
+  label: string;
+  createdAt: string;
+}
+
+export async function presentHome(
+  home: HomeRecord,
+  userId: string,
+  users: UserRepository,
+  now: Date,
+): Promise<HomeView> {
+  const role = seatOf(home, userId);
+  if (!role) {
+    throw new NotFoundError('Home not found');
+  }
+  const you = await memberView(users, userId, role);
+  const otherId = partnerIdOf(home, userId);
+  const partner =
+    home.status === 'linked' && otherId ? await memberView(users, otherId, opposite(role)) : null;
+  const partnerSeen = role === 'creator' ? home.invitedLastSeenAt : home.creatorLastSeenAt;
+  const yours = role === 'creator' ? home.creatorMood : home.invitedMood;
+  const partnerMood = role === 'creator' ? home.invitedMood : home.creatorMood;
+
+  return {
+    id: home.id,
+    status: home.status,
+    inviteCode: home.status === 'pending' && role === 'creator' ? home.inviteCode : null,
+    linkedAt: home.linkedAt ? home.linkedAt.toISOString() : null,
+    togetherDays: home.status === 'linked' ? togetherDays(home.linkedAt, now) : 0,
+    you,
+    partner,
+    presence: { partnerOnline: isOnline(partnerSeen, now) },
+    distance: { together: home.together, kilometers: home.kilometers },
+    moods: { yours, partner: partner ? partnerMood : null },
+    meetup:
+      home.meetupTitle && home.meetupAt
+        ? { title: home.meetupTitle, meetupAt: home.meetupAt.toISOString() }
+        : null,
+  };
+}
+
+export function presentMemory(
+  memory: MemoryRecord,
+  viewerId: string,
+  revealedQuestionIds: ReadonlySet<string>,
+): MemoryView {
+  const concealed =
+    memory.kind === 'qa' &&
+    memory.authorId !== viewerId &&
+    memory.questionId !== null &&
+    !revealedQuestionIds.has(memory.questionId);
+  const snap = memory.snapId ? snapPreset(memory.snapId) : null;
+  return {
+    id: memory.id,
+    kind: memory.kind,
+    title: memory.title,
+    createdAt: memory.createdAt.toISOString(),
+    authorId: memory.authorId,
+    note: concealed ? null : memory.note,
+    strokes: memory.kind === 'doodle' ? (memory.strokes ?? []) : null,
+    snap,
+    reaction: memory.reactionEmoji ? { emoji: memory.reactionEmoji } : null,
+  };
+}
+
+export function presentMilestone(milestone: MilestoneRecord): MilestoneView {
+  return {
+    id: milestone.id,
+    label: milestone.label,
+    createdAt: milestone.createdAt.toISOString(),
+  };
+}
+
+async function memberView(
+  users: UserRepository,
+  userId: string,
+  role: SeatRole,
+): Promise<MemberView> {
+  const user = await users.findById(userId);
+  if (!user) {
+    throw new NotFoundError('User not found');
+  }
+  return { id: user.id, name: user.displayName, role };
+}
+
+function opposite(role: SeatRole): SeatRole {
+  return role === 'creator' ? 'invited' : 'creator';
+}
+
+function isOnline(seenAt: Date | null, now: Date): boolean {
+  if (!seenAt) {
+    return false;
+  }
+  const elapsed = now.getTime() - seenAt.getTime();
+  return elapsed >= 0 && elapsed <= PRESENCE_WINDOW_MS;
+}

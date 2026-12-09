@@ -98,3 +98,27 @@ export function createRefreshRateLimiter(
 ) {
   return buildLimiter(redis, `${prefix}refresh:`, limit, windowMs, false);
 }
+
+/** Couple invite joins are limited per authenticated user, not per IP. */
+export const JOIN_HOME_WINDOW_MS = 15 * 60 * 1000;
+
+export function createJoinHomeRateLimiter(
+  redis: Redis,
+  prefix: string,
+  limit: number,
+  windowMs: number,
+) {
+  const options: Partial<Options> = {
+    windowMs,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: false,
+    store: redisStore(redis, `${prefix}couple-join:`),
+    keyGenerator: (req: Request) => req.auth?.userId ?? normalizeIp(req.ip),
+    handler: (_req: Request, _res, next) => {
+      next(new RateLimitError());
+    },
+  };
+  return rateLimit(options);
+}

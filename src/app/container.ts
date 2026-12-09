@@ -47,6 +47,29 @@ import {
   CompleteGoogleOAuth,
 } from '@/modules/auth/application/use-cases/google-oauth';
 import { AuthController } from '@/modules/auth/presentation/controllers/auth.controller';
+import { SequelizeCoupleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-couple.repository';
+import { AnswerDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
+import { GetDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
+import {
+  CreateHome,
+  GetCurrentHome,
+  JoinHome,
+  TouchPresence,
+  UnlinkHome,
+  UpdateDistance,
+  UpdateMood,
+} from '@/modules/couples/application/use-cases/home-lifecycle';
+import {
+  CreateMemory,
+  ListMemories,
+  ReactToMemory,
+} from '@/modules/couples/application/use-cases/memories';
+import {
+  CreateMilestone,
+  ListMilestones,
+  UpsertMeetup,
+} from '@/modules/couples/application/use-cases/meetup-milestones';
+import { CoupleController } from '@/modules/couples/presentation/controllers/couple.controller';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
 import type { SessionRepository } from '@/modules/auth/domain/repositories/session-repository';
 
@@ -61,6 +84,7 @@ export interface AppContainer {
   authorizationService: AuthorizationService;
   authController: AuthController;
   userController: UserController;
+  coupleController: CoupleController;
   roleController: RoleController;
   emailQueue: EmailNotificationQueue;
   close: () => Promise<void>;
@@ -203,6 +227,24 @@ export async function createContainer(
       invalidateAccess: (userId) => authorizationService.invalidate(userId),
     }),
   });
+  const couples = new SequelizeCoupleRepository(sequelize);
+  const coupleController = new CoupleController({
+    createHome: new CreateHome({ unitOfWork, couples, users: userRepository }),
+    joinHome: new JoinHome({ unitOfWork, couples, users: userRepository }),
+    getCurrentHome: new GetCurrentHome({ couples, users: userRepository }),
+    unlinkHome: new UnlinkHome({ unitOfWork, couples }),
+    touchPresence: new TouchPresence({ unitOfWork, couples, users: userRepository }),
+    updateDistance: new UpdateDistance({ unitOfWork, couples }),
+    updateMood: new UpdateMood({ unitOfWork, couples, users: userRepository }),
+    listMemories: new ListMemories({ couples }),
+    createMemory: new CreateMemory({ unitOfWork, couples, users: userRepository }),
+    reactToMemory: new ReactToMemory({ unitOfWork, couples }),
+    getDailyQuestion: new GetDailyQuestion({ unitOfWork, couples }),
+    answerDailyQuestion: new AnswerDailyQuestion({ unitOfWork, couples }),
+    upsertMeetup: new UpsertMeetup({ unitOfWork, couples }),
+    listMilestones: new ListMilestones({ couples }),
+    createMilestone: new CreateMilestone({ unitOfWork, couples }),
+  });
   const roleController = new RoleController({
     listRoles: new ListRoles(roleRepository),
     listPermissions: new ListPermissions(roleRepository),
@@ -233,6 +275,7 @@ export async function createContainer(
     authorizationService,
     authController,
     userController,
+    coupleController,
     roleController,
     emailQueue,
     close: async () => {

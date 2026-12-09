@@ -1,4 +1,5 @@
 import type { AppConfig } from '@/config/env';
+import { coupleOpenApiPaths } from '@/config/couple-openapi';
 
 const errorSchema = {
   type: 'object',
@@ -109,7 +110,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         'Modular monolith API. Access tokens use Authorization: Bearer. Refresh tokens are rotated and may be sent as an HTTP-only cookie or in the JSON body for non-browser clients. Do not store refresh tokens in localStorage.',
     },
     servers: [{ url: config.appUrl }],
-    tags: [{ name: 'Auth' }, { name: 'Users' }, { name: 'Roles' }],
+    tags: [{ name: 'Auth' }, { name: 'Users' }, { name: 'Roles' }, { name: 'Couples' }],
     components: {
       securitySchemes: {
         bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
@@ -117,6 +118,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       schemas: { Error: errorSchema, User: userSchema, AuthResult: authDataSchema },
     },
     paths: {
+      ...coupleOpenApiPaths(prefix),
       [`${prefix}/auth/register`]: {
         post: {
           tags: ['Auth'],

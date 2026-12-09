@@ -72,6 +72,11 @@ export async function closeTestApp(): Promise<void> {
 export async function resetDatabase(sequelize: Sequelize): Promise<void> {
   await sequelize.query(`
     TRUNCATE TABLE
+      daily_answers,
+      couple_memories,
+      couple_milestones,
+      daily_questions,
+      homes,
       refresh_tokens,
       oauth_accounts,
       sessions,

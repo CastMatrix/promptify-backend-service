@@ -103,36 +103,36 @@ Replace every placeholder in `.env` before starting the process. Staging and pro
 
 `src/config/env.ts` validates `process.env` at startup and fails the process when a required value is missing or unsafe. Business modules import the typed `AppConfig`. They do not read `process.env`.
 
-| Variable                                                                             | Purpose                                                          |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `NODE_ENV`                                                                           | `development`, `test`, `staging`, or `production`                |
-| `PORT`                                                                               | HTTP port                                                        |
-| `APP_URL`                                                                            | Public application origin                                        |
-| `API_PREFIX`                                                                         | Version prefix, default `/api/v1`                                |
-| `DATABASE_URL`                                                                       | PostgreSQL URL                                                   |
-| `DATABASE_SSL`                                                                       | `true` enables TLS with certificate verification                 |
-| `DATABASE_POOL_*`, `DATABASE_CONNECTION_TIMEOUT_MS`, `DATABASE_STATEMENT_TIMEOUT_MS` | Pool and statement limits                                        |
-| `REDIS_URL`                                                                          | Redis URL (`redis://` or `rediss://`)                            |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                            | HMAC secrets, at least 32 characters                             |
-| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`                                    | Durations such as `15m` and `7d`                                 |
-| `JWT_ISSUER`, `JWT_AUDIENCE`                                                         | Access-token checks                                              |
-| `JWT_ACCESS_PRIVATE_KEY`, `JWT_ACCESS_PUBLIC_KEY`                                    | Optional PEM pair. Both or neither. Enables RS256                |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`                    | Google OAuth                                                     |
-| `OAUTH_SUCCESS_REDIRECT_URL`, `OAUTH_FAILURE_REDIRECT_URL`                           | Optional browser redirects. Tokens are not placed in the URL     |
-| `CORS_ORIGINS`                                                                       | Comma-separated origins. `*` is rejected                         |
-| `LOG_LEVEL`                                                                          | Pino level                                                       |
-| `ARGON2_MEMORY_COST`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`                       | Argon2id parameters                                              |
-| `TRUST_PROXY`                                                                        | Hop count, `0`–`5`. Never boolean `true`                         |
-| `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `COOKIE_DOMAIN`                                 | Refresh and OAuth-state cookies                                  |
-| `RATE_LIMIT_*`                                                                       | Window, global/login/register/refresh ceilings, Redis key prefix |
-| `BODY_LIMIT`                                                                         | JSON body limit, default `100kb`                                 |
-| `SHUTDOWN_TIMEOUT_MS`                                                                | Graceful shutdown budget                                         |
-| `WORKERS_ENABLED`                                                                    | Start the BullMQ worker in this process                          |
-| `SWAGGER_ENABLED`                                                                    | Serve `/api-docs`. Defaults on only in development               |
-| `REFRESH_REUSE_GRACE_MS`                                                             | Concurrent-refresh grace window. `0` disables it                 |
-| `PERMISSION_CACHE_TTL_SECONDS`                                                       | RBAC cache TTL. `0` disables the cache                           |
-| `BULLMQ_*`                                                                           | Attempts, backoff, concurrency, job timeout                      |
-| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`                                            | Optional bootstrap admin. Both or neither                        |
+| Variable                                                                             | Purpose                                                               |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `NODE_ENV`                                                                           | `development`, `test`, `staging`, or `production`                     |
+| `PORT`                                                                               | HTTP port                                                             |
+| `APP_URL`                                                                            | Public application origin                                             |
+| `API_PREFIX`                                                                         | Version prefix, default `/api/v1`                                     |
+| `DATABASE_URL`                                                                       | PostgreSQL URL                                                        |
+| `DATABASE_SSL`                                                                       | `true` enables TLS with certificate verification                      |
+| `DATABASE_POOL_*`, `DATABASE_CONNECTION_TIMEOUT_MS`, `DATABASE_STATEMENT_TIMEOUT_MS` | Pool and statement limits                                             |
+| `REDIS_URL`                                                                          | Redis URL (`redis://` or `rediss://`)                                 |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                            | HMAC secrets, at least 32 characters                                  |
+| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`                                    | Durations such as `15m` and `7d`                                      |
+| `JWT_ISSUER`, `JWT_AUDIENCE`                                                         | Access-token checks                                                   |
+| `JWT_ACCESS_PRIVATE_KEY`, `JWT_ACCESS_PUBLIC_KEY`                                    | Optional PEM pair. Both or neither. Enables RS256                     |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`                    | Google OAuth                                                          |
+| `OAUTH_SUCCESS_REDIRECT_URL`, `OAUTH_FAILURE_REDIRECT_URL`                           | Optional browser redirects. Tokens are not placed in the URL          |
+| `CORS_ORIGINS`                                                                       | Comma-separated origins. `*` is rejected                              |
+| `LOG_LEVEL`                                                                          | Pino level                                                            |
+| `ARGON2_MEMORY_COST`, `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`                       | Argon2id parameters                                                   |
+| `TRUST_PROXY`                                                                        | Hop count, `0`–`5`. Never boolean `true`                              |
+| `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `COOKIE_DOMAIN`                                 | Refresh and OAuth-state cookies                                       |
+| `RATE_LIMIT_*`                                                                       | Window, global/login/register/refresh/join ceilings, Redis key prefix |
+| `BODY_LIMIT`                                                                         | JSON body limit, default `2mb`                                        |
+| `SHUTDOWN_TIMEOUT_MS`                                                                | Graceful shutdown budget                                              |
+| `WORKERS_ENABLED`                                                                    | Start the BullMQ worker in this process                               |
+| `SWAGGER_ENABLED`                                                                    | Serve `/api-docs`. Defaults on only in development                    |
+| `REFRESH_REUSE_GRACE_MS`                                                             | Concurrent-refresh grace window. `0` disables it                      |
+| `PERMISSION_CACHE_TTL_SECONDS`                                                       | RBAC cache TTL. `0` disables the cache                                |
+| `BULLMQ_*`                                                                           | Attempts, backoff, concurrency, job timeout                           |
+| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`                                            | Optional bootstrap admin. Both or neither                             |
 
 `.env.example` contains placeholders only. Do not commit a real `.env`.
 
@@ -499,9 +499,9 @@ In Kubernetes, set `terminationGracePeriodSeconds` above `SHUTDOWN_TIMEOUT_MS`, 
 
 - Helmet sets conservative headers. Content Security Policy is disabled only while Swagger UI is enabled, because Swagger UI needs inline assets. Helmet does not, by itself, prevent XSS in an application that reflects HTML.
 - CORS is an allowlist with credentials. `*` is invalid.
-- JSON writes require `application/json`. Body size defaults to 100kb.
+- JSON writes require `application/json`. Body size defaults to 2mb so a full doodle fits.
 - `x-powered-by` is disabled.
-- Global, login, registration, and refresh rate limits use Redis. Login and registration keys combine the normalized client IP and the email. The `::ffff:` prefix is stripped so IPv4-mapped addresses do not bypass the key.
+- Global, login, registration, refresh, and couple-join rate limits use Redis. Login and registration keys combine the normalized client IP and the email. Couple joins are limited to 10 attempts per 15 minutes per user. The `::ffff:` prefix is stripped so IPv4-mapped addresses do not bypass the key.
 - Queries go through Sequelize bindings. List sorting and filtering use allowlists. User-controlled strings are not concatenated into SQL. Sequelize does not make a hand-written `sequelize.query` safe if you interpolate input into it.
 - Passwords are Argon2id. Refresh tokens are random and stored only as hashes. Rotation uses a conditional update. Reuse revokes the session.
 - OAuth state is a cookie checked on the callback. Google ID tokens are verified for signature, issuer, audience, and verified email. Linking uses the Google subject.

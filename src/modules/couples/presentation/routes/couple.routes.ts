@@ -1,0 +1,79 @@
+import { Router } from 'express';
+import type { RequestHandler } from 'express';
+import { asyncHandler } from '@/shared/presentation/middleware/async-handler';
+import { validate } from '@/shared/presentation/middleware/validate';
+import type { CoupleController } from '@/modules/couples/presentation/controllers/couple.controller';
+import {
+  answerBodySchema,
+  createMemoryBodySchema,
+  distanceBodySchema,
+  joinHomeBodySchema,
+  listMemoriesQuerySchema,
+  meetupBodySchema,
+  memoryParamsSchema,
+  milestoneBodySchema,
+  moodBodySchema,
+  reactionBodySchema,
+} from '@/modules/couples/presentation/validators/couple.validators';
+
+export function createCoupleRouter(input: {
+  controller: CoupleController;
+  authenticate: RequestHandler;
+  joinLimiter: RequestHandler;
+}): Router {
+  const router = Router();
+  router.use(input.authenticate);
+  router.post('/', asyncHandler(input.controller.create));
+  router.post(
+    '/join',
+    input.joinLimiter,
+    validate({ body: joinHomeBodySchema }),
+    asyncHandler(input.controller.join),
+  );
+  router.get('/current', asyncHandler(input.controller.current));
+  router.delete('/current', asyncHandler(input.controller.unlink));
+  router.post('/current/presence', asyncHandler(input.controller.presence));
+  router.patch(
+    '/current/distance',
+    validate({ body: distanceBodySchema }),
+    asyncHandler(input.controller.distance),
+  );
+  router.put(
+    '/current/mood',
+    validate({ body: moodBodySchema }),
+    asyncHandler(input.controller.mood),
+  );
+  router.get(
+    '/current/memories',
+    validate({ query: listMemoriesQuerySchema }),
+    asyncHandler(input.controller.listMemories),
+  );
+  router.post(
+    '/current/memories',
+    validate({ body: createMemoryBodySchema }),
+    asyncHandler(input.controller.createMemory),
+  );
+  router.post(
+    '/current/memories/:memoryId/reaction',
+    validate({ params: memoryParamsSchema, body: reactionBodySchema }),
+    asyncHandler(input.controller.react),
+  );
+  router.get('/current/question', asyncHandler(input.controller.question));
+  router.post(
+    '/current/question/answers',
+    validate({ body: answerBodySchema }),
+    asyncHandler(input.controller.answer),
+  );
+  router.put(
+    '/current/meetup',
+    validate({ body: meetupBodySchema }),
+    asyncHandler(input.controller.meetup),
+  );
+  router.get('/current/milestones', asyncHandler(input.controller.listMilestones));
+  router.post(
+    '/current/milestones',
+    validate({ body: milestoneBodySchema }),
+    asyncHandler(input.controller.createMilestone),
+  );
+  return router;
+}

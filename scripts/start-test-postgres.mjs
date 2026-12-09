@@ -17,6 +17,9 @@ const postgres = new EmbeddedPostgres({
   password: decodeURIComponent(url.password),
   persistent: true,
   authMethod: 'password',
+  // Emoji in moods and reactions require a UTF-8 database. Windows initdb
+  // otherwise follows the ANSI code page and rejects those characters.
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   onLog: () => undefined,
   onError: () => undefined,
 });

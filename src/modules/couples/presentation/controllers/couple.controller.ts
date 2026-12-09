@@ -1,0 +1,211 @@
+import type { Request, Response } from 'express';
+import { AuthenticationError } from '@/shared/errors/app-error';
+import { sendSuccess } from '@/shared/presentation/http/api-response';
+import type { AnswerDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
+import type { GetDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
+import type {
+  CreateHome,
+  GetCurrentHome,
+  JoinHome,
+  TouchPresence,
+  UnlinkHome,
+  UpdateDistance,
+  UpdateMood,
+} from '@/modules/couples/application/use-cases/home-lifecycle';
+import type {
+  CreateMemory,
+  ListMemories,
+  ReactToMemory,
+} from '@/modules/couples/application/use-cases/memories';
+import type {
+  CreateMilestone,
+  ListMilestones,
+  UpsertMeetup,
+} from '@/modules/couples/application/use-cases/meetup-milestones';
+import type {
+  AnswerBody,
+  CreateMemoryBody,
+  DistanceBody,
+  JoinHomeBody,
+  ListMemoriesQuery,
+  MeetupBody,
+  MemoryParams,
+  MilestoneBody,
+  MoodBody,
+  ReactionBody,
+} from '@/modules/couples/presentation/validators/couple.validators';
+
+export class CoupleController {
+  constructor(
+    private readonly dependencies: {
+      createHome: CreateHome;
+      joinHome: JoinHome;
+      getCurrentHome: GetCurrentHome;
+      unlinkHome: UnlinkHome;
+      touchPresence: TouchPresence;
+      updateDistance: UpdateDistance;
+      updateMood: UpdateMood;
+      listMemories: ListMemories;
+      createMemory: CreateMemory;
+      reactToMemory: ReactToMemory;
+      getDailyQuestion: GetDailyQuestion;
+      answerDailyQuestion: AnswerDailyQuestion;
+      upsertMeetup: UpsertMeetup;
+      listMilestones: ListMilestones;
+      createMilestone: CreateMilestone;
+    },
+  ) {}
+
+  create = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const home = await this.dependencies.createHome.execute({ userId: auth.userId });
+    sendSuccess(res, { status: 201, message: 'Home created successfully', data: home });
+  };
+
+  join = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as JoinHomeBody;
+    const home = await this.dependencies.joinHome.execute({ userId: auth.userId, code: body.code });
+    sendSuccess(res, { message: 'Home linked successfully', data: home });
+  };
+
+  current = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const home = await this.dependencies.getCurrentHome.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Home fetched successfully', data: home });
+  };
+
+  unlink = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    await this.dependencies.unlinkHome.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Home unlinked successfully', data: null });
+  };
+
+  presence = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const presence = await this.dependencies.touchPresence.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Presence updated successfully', data: presence });
+  };
+
+  distance = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as DistanceBody;
+    const distance = await this.dependencies.updateDistance.execute({
+      userId: auth.userId,
+      together: body.together,
+      ...(body.kilometers === undefined ? {} : { kilometers: body.kilometers }),
+    });
+    sendSuccess(res, { message: 'Distance updated successfully', data: distance });
+  };
+
+  mood = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MoodBody;
+    const home = await this.dependencies.updateMood.execute({
+      userId: auth.userId,
+      emoji: body.emoji,
+      label: body.label,
+      ...(body.note === undefined ? {} : { note: body.note }),
+    });
+    sendSuccess(res, { message: 'Mood updated successfully', data: home });
+  };
+
+  listMemories = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = req.validated?.query as ListMemoriesQuery;
+    const page = await this.dependencies.listMemories.execute({
+      userId: auth.userId,
+      page: query.page,
+      limit: query.limit,
+      ...(query.kind ? { kind: query.kind } : {}),
+    });
+    sendSuccess(res, {
+      message: 'Memories fetched successfully',
+      data: page.items,
+      pagination: page.pagination,
+    });
+  };
+
+  createMemory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as CreateMemoryBody;
+    const memory = await this.dependencies.createMemory.execute(
+      body.kind === 'doodle'
+        ? {
+            userId: auth.userId,
+            kind: 'doodle',
+            strokes: body.strokes,
+            ...(body.note === undefined ? {} : { note: body.note }),
+          }
+        : {
+            userId: auth.userId,
+            kind: 'snap',
+            snapId: body.snapId,
+            ...(body.note === undefined ? {} : { note: body.note }),
+          },
+    );
+    sendSuccess(res, { status: 201, message: 'Memory created successfully', data: memory });
+  };
+
+  react = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MemoryParams;
+    const body = req.validated?.body as ReactionBody;
+    const memory = await this.dependencies.reactToMemory.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+      emoji: body.emoji,
+    });
+    sendSuccess(res, { message: 'Reaction saved successfully', data: memory });
+  };
+
+  question = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const question = await this.dependencies.getDailyQuestion.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Daily question fetched successfully', data: question });
+  };
+
+  answer = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as AnswerBody;
+    const question = await this.dependencies.answerDailyQuestion.execute({
+      userId: auth.userId,
+      answer: body.answer,
+    });
+    sendSuccess(res, { status: 201, message: 'Answer submitted successfully', data: question });
+  };
+
+  meetup = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MeetupBody;
+    const meetup = await this.dependencies.upsertMeetup.execute({
+      userId: auth.userId,
+      title: body.title,
+      meetupAt: new Date(body.meetupAt),
+    });
+    sendSuccess(res, { message: 'Meetup saved successfully', data: meetup });
+  };
+
+  listMilestones = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const milestones = await this.dependencies.listMilestones.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Milestones fetched successfully', data: milestones });
+  };
+
+  createMilestone = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MilestoneBody;
+    const milestone = await this.dependencies.createMilestone.execute({
+      userId: auth.userId,
+      label: body.label,
+    });
+    sendSuccess(res, { status: 201, message: 'Milestone created successfully', data: milestone });
+  };
+
+  private requireAuth(req: Request): NonNullable<Request['auth']> {
+    if (!req.auth) {
+      throw new AuthenticationError('Authentication required');
+    }
+    return req.auth;
+  }
+}

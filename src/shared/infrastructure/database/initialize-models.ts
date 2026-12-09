@@ -16,6 +16,7 @@ import {
   SessionModel,
   initAuthModels,
 } from '@/modules/auth/infrastructure/persistence/models/auth.model';
+import { initCoupleModels } from '@/modules/couples/infrastructure/persistence/models/couple.model';
 
 let initialized = false;
 
@@ -26,6 +27,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initRoleModels(sequelize);
   initUserModel(sequelize);
   initAuthModels(sequelize);
+  initCoupleModels(sequelize);
 
   UserModel.belongsToMany(RoleModel, {
     through: UserRoleModel,

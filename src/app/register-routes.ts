@@ -2,11 +2,14 @@ import { Router } from 'express';
 import type { AppContainer } from './container';
 import { createAuthenticate } from '@/shared/presentation/middleware/authenticate';
 import {
+  JOIN_HOME_WINDOW_MS,
+  createJoinHomeRateLimiter,
   createLoginRateLimiter,
   createRefreshRateLimiter,
   createRegisterRateLimiter,
 } from '@/shared/presentation/middleware/rate-limit';
 import { createAuthRouter } from '@/modules/auth/presentation/routes/auth.routes';
+import { createCoupleRouter } from '@/modules/couples/presentation/routes/couple.routes';
 import { createUserRouter } from '@/modules/users/presentation/routes/user.routes';
 import { createRoleRouter } from '@/modules/roles/presentation/routes/role.routes';
 
@@ -46,6 +49,19 @@ export function registerRoutes(container: AppContainer): Router {
     }),
   );
   router.use('/users', createUserRouter({ controller: container.userController, authenticate }));
+  router.use(
+    '/couples',
+    createCoupleRouter({
+      controller: container.coupleController,
+      authenticate,
+      joinLimiter: createJoinHomeRateLimiter(
+        container.redis,
+        rateLimit.prefix,
+        rateLimit.joinMax,
+        JOIN_HOME_WINDOW_MS,
+      ),
+    }),
+  );
   router.use('/', createRoleRouter({ controller: container.roleController, authenticate }));
   return router;
 }

@@ -57,8 +57,9 @@ const environmentSchema = z
     RATE_LIMIT_LOGIN_MAX: z.coerce.number().int().min(1).max(10_000).default(10),
     RATE_LIMIT_REGISTER_MAX: z.coerce.number().int().min(1).max(10_000).default(5),
     RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(1).max(10_000).default(30),
+    RATE_LIMIT_JOIN_MAX: z.coerce.number().int().min(1).max(10_000).default(10),
     RATE_LIMIT_PREFIX: z.string().trim().min(1).default('rl:'),
-    BODY_LIMIT: z.string().trim().min(1).default('100kb'),
+    BODY_LIMIT: z.string().trim().min(1).default('2mb'),
     SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
     WORKERS_ENABLED: z.enum(['true', 'false']).optional(),
     SWAGGER_ENABLED: z.enum(['true', 'false']).optional(),
@@ -267,6 +268,7 @@ export interface AppConfig {
     loginMax: number;
     registerMax: number;
     refreshMax: number;
+    joinMax: number;
     prefix: string;
   };
   refreshReuseGraceMs: number;
@@ -384,6 +386,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       loginMax: env.RATE_LIMIT_LOGIN_MAX,
       registerMax: env.RATE_LIMIT_REGISTER_MAX,
       refreshMax: env.RATE_LIMIT_REFRESH_MAX,
+      joinMax: env.RATE_LIMIT_JOIN_MAX,
       prefix: env.RATE_LIMIT_PREFIX,
     },
     refreshReuseGraceMs: env.REFRESH_REUSE_GRACE_MS,

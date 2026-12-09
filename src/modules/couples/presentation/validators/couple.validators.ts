@@ -1,0 +1,151 @@
+import { z } from 'zod';
+import {
+  ANSWER_MAX_LENGTH,
+  COORDINATE_MAX,
+  DOODLE_MAX_POINTS,
+  DOODLE_MAX_STROKES,
+  DOODLE_WIDTHS,
+  INVITE_CODE_PATTERN,
+  KILOMETER_MAX,
+  MEETUP_TITLE_MAX_LENGTH,
+  MILESTONE_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
+  REACTION_EMOJI,
+  isMoodPair,
+} from '@/modules/couples/domain/catalog';
+
+const strokeSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'color must be #RRGGBB'),
+    width: z.union([
+      z.literal(DOODLE_WIDTHS[0]),
+      z.literal(DOODLE_WIDTHS[1]),
+      z.literal(DOODLE_WIDTHS[2]),
+    ]),
+    points: z
+      .array(
+        z
+          .object({
+            x: z.number().min(0).max(COORDINATE_MAX),
+            y: z.number().min(0).max(COORDINATE_MAX),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(DOODLE_MAX_POINTS),
+  })
+  .strict();
+
+const doodleSchema = z
+  .object({
+    kind: z.literal('doodle'),
+    strokes: z.array(strokeSchema).min(1).max(DOODLE_MAX_STROKES),
+    note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+  })
+  .strict();
+
+const snapSchema = z
+  .object({
+    kind: z.literal('snap'),
+    snapId: z.enum(['window', 'coffee', 'dusk']),
+    note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+  })
+  .strict();
+
+export const createMemoryBodySchema = z.discriminatedUnion('kind', [doodleSchema, snapSchema]);
+
+export const joinHomeBodySchema = z
+  .object({
+    code: z.string().trim().regex(INVITE_CODE_PATTERN, 'code must look like K7P-92X'),
+  })
+  .strict();
+
+export const distanceBodySchema = z
+  .object({
+    together: z.boolean(),
+    kilometers: z.number().int().min(0).max(KILOMETER_MAX).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (!value.together && value.kilometers === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['kilometers'],
+        message: 'kilometers is required when apart',
+      });
+    }
+  });
+
+export const moodBodySchema = z
+  .object({
+    emoji: z.string().min(1).max(16),
+    label: z.string().trim().min(1).max(20),
+    note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (!isMoodPair(value.emoji, value.label)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['emoji'],
+        message: 'Mood must be one of Miss u, Busy, Sleepy, or Eating',
+      });
+    }
+  });
+
+export const reactionBodySchema = z
+  .object({
+    emoji: z.enum(REACTION_EMOJI),
+  })
+  .strict();
+
+export const memoryParamsSchema = z
+  .object({
+    memoryId: z.string().uuid(),
+  })
+  .strict();
+
+export const listMemoriesQuerySchema = z
+  .object({
+    kind: z.enum(['doodle', 'snap', 'qa', 'mood']).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
+export const answerBodySchema = z
+  .object({
+    answer: z.string().trim().min(1).max(ANSWER_MAX_LENGTH),
+  })
+  .strict();
+
+export const meetupBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(MEETUP_TITLE_MAX_LENGTH),
+    meetupAt: z.string().refine((value) => {
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+        return false;
+      }
+      const time = Date.parse(value);
+      return !Number.isNaN(time) && time >= Date.now() - 1_000;
+    }, 'meetupAt must be a present or future UTC timestamp'),
+  })
+  .strict();
+
+export const milestoneBodySchema = z
+  .object({
+    label: z.string().trim().min(1).max(MILESTONE_MAX_LENGTH),
+  })
+  .strict();
+
+export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
+export type JoinHomeBody = z.infer<typeof joinHomeBodySchema>;
+export type DistanceBody = z.infer<typeof distanceBodySchema>;
+export type MoodBody = z.infer<typeof moodBodySchema>;
+export type ReactionBody = z.infer<typeof reactionBodySchema>;
+export type MemoryParams = z.infer<typeof memoryParamsSchema>;
+export type ListMemoriesQuery = z.infer<typeof listMemoriesQuerySchema>;
+export type AnswerBody = z.infer<typeof answerBodySchema>;
+export type MeetupBody = z.infer<typeof meetupBodySchema>;
+export type MilestoneBody = z.infer<typeof milestoneBodySchema>;
