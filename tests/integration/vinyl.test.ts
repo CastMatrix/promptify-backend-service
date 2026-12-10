@@ -142,11 +142,13 @@ describe('vinyl records', () => {
     expect(sent.status).toBe(200);
     expect(sent.body.data.status).toBe('sent');
 
-    const frozen = await request(app)
+    // The creator may retitle a sent record; the recipient sees the new title.
+    const retitled = await request(app)
       .patch(`/api/v1/vinyl/records/${recordId}`)
       .set(bearer(asha))
       .send({ title: 'Changed' });
-    expect(frozen.status).toBe(409);
+    expect(retitled.status).toBe(200);
+    expect(retitled.body.data.title).toBe('Changed');
 
     const inbox = await request(app).get('/api/v1/vinyl/records?box=received').set(bearer(ben));
     expect(inbox.status).toBe(200);

@@ -208,6 +208,13 @@ export class SequelizeCoupleRepository implements CoupleRepository {
     return count > 0;
   }
 
+  async findHomeById(homeId: string, ctx?: PersistenceContext): Promise<HomeRecord | null> {
+    const row = await HomeModel.findByPk(homeId, {
+      transaction: unwrapTransaction(ctx),
+    });
+    return row ? toHome(row) : null;
+  }
+
   async insertMemory(memory: MemoryRecord, ctx?: PersistenceContext): Promise<void> {
     await CoupleMemoryModel.create(
       {
@@ -410,5 +417,27 @@ export class SequelizeCoupleRepository implements CoupleRepository {
       },
       { transaction: unwrapTransaction(ctx) },
     );
+  }
+
+  async deleteMemoriesByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    await CoupleMemoryModel.destroy({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
+
+  async deleteQuestionsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    // Answers cascade from their question at the database level.
+    await DailyQuestionModel.destroy({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
+
+  async deleteMilestonesByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    await CoupleMilestoneModel.destroy({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
   }
 }

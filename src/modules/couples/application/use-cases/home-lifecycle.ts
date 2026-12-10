@@ -5,8 +5,15 @@ import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
 import { generateInviteCode } from '@/modules/couples/domain/invite-code';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
+import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
-import { seatOf } from '@/modules/couples/domain/types';
+import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
+import type {
+  PartnerNotifier,
+  PresenceReader,
+  RealtimePublisher,
+} from '@/modules/vinyl/application/ports';
+import type { HomeCleanupJobData } from '@/jobs/process-home-cleanup';
 import { openQuestion } from '@/modules/couples/application/question-flow';
 import {
   presentHome,
@@ -129,23 +136,73 @@ export class GetCurrentHome {
   }
 }
 
+export const HOME_UNLINKED_EVENT = 'home:unlinked';
+
+export interface HomeCleanupEnqueuer {
+  enqueueCleanup(data: HomeCleanupJobData): Promise<void>;
+}
+
+/**
+ * Dissolves the caller's home immediately and unilaterally — either member
+ * can end the link at any time, with no waiting period. The status flip
+ * and the location purge commit together, so sharing stops the instant
+ * this returns; the heavier purge (media, records, memories, questions)
+ * runs in the background cleanup job. Both phones are told live over
+ * their sockets, and a partner who is offline gets a push instead.
+ */
 export class UnlinkHome {
   constructor(
-    private readonly dependencies: { unitOfWork: UnitOfWork; couples: CoupleRepository },
+    private readonly dependencies: {
+      unitOfWork: UnitOfWork;
+      couples: CoupleRepository;
+      locations: LocationRepository;
+      publisher: RealtimePublisher;
+      presence: PresenceReader;
+      notifier: PartnerNotifier;
+      cleanupQueue: HomeCleanupEnqueuer;
+    },
   ) {}
 
   async execute(input: { userId: string; now?: Date }): Promise<null> {
     const now = input.now ?? new Date();
-    await this.dependencies.unitOfWork.execute(async (ctx) => {
+    const dissolved = await this.dependencies.unitOfWork.execute(async (ctx) => {
       const home = await this.dependencies.couples.findActiveForUser(input.userId, ctx, true);
       if (!home || !seatOf(home, input.userId)) {
         throw new NotFoundError('Home not found');
       }
+      const partnerId = partnerIdOf(home, input.userId);
       await this.dependencies.couples.saveHome(
         { ...home, status: 'unlinked', updatedAt: now },
         ctx,
       );
+      // Precise locations must not outlive the link, even briefly.
+      await this.dependencies.locations.deleteByHomeId(home.id, ctx);
+      return { homeId: home.id, partnerId };
     });
+
+    await this.dependencies.cleanupQueue.enqueueCleanup({
+      homeId: dissolved.homeId,
+      requestedBy: input.userId,
+      requestedAt: now.toISOString(),
+    });
+
+    const payload = {
+      homeId: dissolved.homeId,
+      byUserId: input.userId,
+      unlinkedAt: now.toISOString(),
+    };
+    this.dependencies.publisher.toUser(input.userId, HOME_UNLINKED_EVENT, payload);
+    if (dissolved.partnerId) {
+      this.dependencies.publisher.toUser(dissolved.partnerId, HOME_UNLINKED_EVENT, payload);
+      const partnerOnline = await this.dependencies.presence.isOnline(dissolved.partnerId);
+      if (!partnerOnline) {
+        await this.dependencies.notifier.notify(dissolved.partnerId, {
+          title: 'Your shared home was unlinked',
+          body: 'You can start a new home or join one with an invite code.',
+          data: { route: 'OnboardingInvite' },
+        });
+      }
+    }
     return null;
   }
 }

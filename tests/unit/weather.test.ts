@@ -300,6 +300,7 @@ function fakeLocations(rows: UserLocationRecord[]): LocationRepository {
     findByHomeId: async (homeId: string) => rows.filter((row) => row.homeId === homeId),
     upsert: async () => undefined,
     deleteByUserId: async () => undefined,
+    deleteByHomeId: async () => undefined,
   };
 }
 

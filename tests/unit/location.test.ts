@@ -34,7 +34,7 @@ class FakeLocations implements LocationRepository {
   }
 
   async findByHomeId(homeId: string): Promise<UserLocationRecord[]> {
-    return [...this.rows.values()].filter(row => row.homeId === homeId);
+    return [...this.rows.values()].filter((row) => row.homeId === homeId);
   }
 
   async upsert(record: UserLocationRecord): Promise<void> {
@@ -43,6 +43,14 @@ class FakeLocations implements LocationRepository {
 
   async deleteByUserId(userId: string): Promise<void> {
     this.rows.delete(userId);
+  }
+
+  async deleteByHomeId(homeId: string): Promise<void> {
+    for (const [userId, row] of this.rows) {
+      if (row.homeId === homeId) {
+        this.rows.delete(userId);
+      }
+    }
   }
 }
 
@@ -90,15 +98,12 @@ function setup(online: ReadonlySet<string> = new Set([USER_A, USER_B])) {
 
 describe('haversine distance', () => {
   it('measures one degree of longitude at the equator', () => {
-    const meters = haversineMeters(
-      { latitude: 0, longitude: 0 },
-      { latitude: 0, longitude: 1 },
-    );
+    const meters = haversineMeters({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 });
     expect(meters).toBeGreaterThan(111_000);
     expect(meters).toBeLessThan(111_400);
-    expect(
-      distanceKmBetween({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 }),
-    ).toBe(111.2);
+    expect(distanceKmBetween({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 })).toBe(
+      111.2,
+    );
   });
 
   it('is zero for the same point', () => {
@@ -128,13 +133,13 @@ describe('shouldStoreLocation', () => {
     const soon = new Date('2026-12-10T10:31:00Z');
     expect(shouldStoreLocation(null, previous, soon)).toBe(true);
     // ~11 m away after one minute: GPS noise.
-    expect(
-      shouldStoreLocation(previous, { latitude: 12.9717, longitude: 77.5946 }, soon),
-    ).toBe(false);
+    expect(shouldStoreLocation(previous, { latitude: 12.9717, longitude: 77.5946 }, soon)).toBe(
+      false,
+    );
     // ~1.1 km away: real travel.
-    expect(
-      shouldStoreLocation(previous, { latitude: 12.9816, longitude: 77.5946 }, soon),
-    ).toBe(true);
+    expect(shouldStoreLocation(previous, { latitude: 12.9816, longitude: 77.5946 }, soon)).toBe(
+      true,
+    );
     // Same spot after the heartbeat window: fresh timestamp still counts.
     expect(
       shouldStoreLocation(
@@ -163,7 +168,7 @@ describe('UpdateLocation', () => {
     expect(ctx.geocodeCalls()).toBe(1);
     expect(ctx.locations.rows.get(USER_A)?.cityName).toBe('Bengaluru');
     // Both members receive a push (the partner's socket may be offline; Socket.IO drops it).
-    expect(ctx.sent.map(message => message.userId).sort()).toEqual([USER_A, USER_B]);
+    expect(ctx.sent.map((message) => message.userId).sort()).toEqual([USER_A, USER_B]);
     expect(ctx.sent[0]?.event).toBe('partner:distance:update');
   });
 
@@ -276,6 +281,6 @@ describe('StopSharing', () => {
     expect(viewB.partnerSharing).toBe(false);
     expect(viewB.distanceKm).toBeNull();
     expect(viewB.partnerCity).toBeNull();
-    expect(ctx.sent.map(message => message.userId).sort()).toEqual([USER_A, USER_B]);
+    expect(ctx.sent.map((message) => message.userId).sort()).toEqual([USER_A, USER_B]);
   });
 });

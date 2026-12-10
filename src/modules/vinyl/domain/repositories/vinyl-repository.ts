@@ -42,4 +42,6 @@ export interface VinylRepository {
     lock?: boolean,
   ): Promise<PlaybackSession | null>;
   saveSession(session: PlaybackSession, ctx?: PersistenceContext): Promise<void>;
+  listRecordsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<VinylRecord[]>;
+  deleteSessionByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
 }

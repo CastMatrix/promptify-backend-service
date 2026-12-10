@@ -1,12 +1,23 @@
 import type { Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
+import type { Sequelize } from 'sequelize';
 import type { AppConfig } from '@/config/env';
 import { createBullRedis } from '@/config/redis';
 import { RedisIdempotencyStore } from '@/shared/infrastructure/cache/redis-idempotency-store';
 import { createWorker } from '@/shared/infrastructure/queue/worker-factory';
+import type { ObjectStorage } from '@/shared/application/interfaces/object-storage';
 import { processEmailNotification, type EmailJobData } from '@/jobs/process-email-notification';
+import {
+  processHomeCleanup,
+  type HomeCleanupDeps,
+  type HomeCleanupJobData,
+} from '@/jobs/process-home-cleanup';
 import { EMAIL_NOTIFICATIONS_QUEUE } from '@/queues/email-notifications.queue';
+import { HOME_CLEANUP_QUEUE } from '@/queues/home-cleanup.queue';
+import { SequelizeCoupleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-couple.repository';
+import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
+import { SequelizeVinylRepository } from '@/modules/vinyl/infrastructure/persistence/repositories/sequelize-vinyl.repository';
 
 export interface RunningWorkers {
   close: () => Promise<void>;
@@ -39,7 +50,11 @@ async function safeQuit(client: Redis): Promise<void> {
   }
 }
 
-export function startWorkers(config: AppConfig, logger: Logger): RunningWorkers {
+export function startWorkers(
+  config: AppConfig,
+  logger: Logger,
+  deps?: { sequelize: Sequelize; storage: ObjectStorage | null },
+): RunningWorkers {
   if (!config.workersEnabled) {
     return { close: async () => undefined };
   }
@@ -49,18 +64,42 @@ export function startWorkers(config: AppConfig, logger: Logger): RunningWorkers 
     logger.error({ err: error }, 'worker redis error');
   });
   const store = new RedisIdempotencyStore(connection);
-  const worker: Worker<EmailJobData> = createWorker(
-    EMAIL_NOTIFICATIONS_QUEUE,
-    async (job) =>
-      withTimeout(processEmailNotification(job.data, store, logger), config.bullmq.jobTimeoutMs),
-    connection,
-    logger,
-    config.bullmq.concurrency,
+  const workers: Worker[] = [];
+  workers.push(
+    createWorker<EmailJobData>(
+      EMAIL_NOTIFICATIONS_QUEUE,
+      async (job) =>
+        withTimeout(processEmailNotification(job.data, store, logger), config.bullmq.jobTimeoutMs),
+      connection,
+      logger,
+      config.bullmq.concurrency,
+    ),
   );
+  if (deps) {
+    const cleanupDeps: HomeCleanupDeps = {
+      couples: new SequelizeCoupleRepository(deps.sequelize),
+      locations: new SequelizeLocationRepository(deps.sequelize),
+      vinyl: new SequelizeVinylRepository(deps.sequelize),
+      storage: deps.storage,
+    };
+    workers.push(
+      createWorker<HomeCleanupJobData>(
+        HOME_CLEANUP_QUEUE,
+        async (job) =>
+          withTimeout(
+            processHomeCleanup(job.data, cleanupDeps, logger),
+            config.bullmq.jobTimeoutMs,
+          ),
+        connection,
+        logger,
+        config.bullmq.concurrency,
+      ),
+    );
+  }
 
   return {
     close: async () => {
-      await worker.close();
+      await Promise.all(workers.map((worker) => worker.close()));
       await safeQuit(connection);
     },
   };

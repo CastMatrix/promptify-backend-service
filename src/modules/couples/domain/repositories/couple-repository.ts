@@ -31,6 +31,7 @@ export interface CoupleRepository {
     lock?: boolean,
   ): Promise<HomeRecord | null>;
   hasUnlinkedInviteCode(code: string, ctx?: PersistenceContext): Promise<boolean>;
+  findHomeById(homeId: string, ctx?: PersistenceContext): Promise<HomeRecord | null>;
   insertMemory(memory: MemoryRecord, ctx?: PersistenceContext): Promise<void>;
   findMemory(
     homeId: string,
@@ -60,4 +61,7 @@ export interface CoupleRepository {
   completeQuestion(questionId: string, completedAt: Date, ctx?: PersistenceContext): Promise<void>;
   listMilestones(homeId: string, ctx?: PersistenceContext): Promise<MilestoneRecord[]>;
   insertMilestone(milestone: MilestoneRecord, ctx?: PersistenceContext): Promise<void>;
+  deleteMemoriesByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
+  deleteQuestionsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
+  deleteMilestonesByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
 }

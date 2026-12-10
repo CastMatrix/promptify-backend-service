@@ -12,6 +12,7 @@ import { InProcessEventDispatcher } from '@/events/event-dispatcher';
 import { startWorkers } from '@/app/register-workers';
 import { ROLE_ADMIN, ROLE_USER } from '@/shared/constants/auth';
 import { EmailNotificationQueue } from '@/queues/email-notifications.queue';
+import { HomeCleanupQueue } from '@/queues/home-cleanup.queue';
 import { SequelizeUserRepository } from '@/modules/users/infrastructure/persistence/repositories/sequelize-user.repository';
 import { ListUsers } from '@/modules/users/application/use-cases/list-users';
 import { GetUser } from '@/modules/users/application/use-cases/get-user';
@@ -230,6 +231,7 @@ export async function createContainer(
   const events = new InProcessEventDispatcher(logger);
   const emailQueue = new EmailNotificationQueue(queueRedis, config, logger);
   events.register('user.registered', emailQueue);
+  const homeCleanupQueue = new HomeCleanupQueue(queueRedis, config, logger);
 
   const userRole = await roleRepository.findByName(ROLE_USER);
   const adminRole = await roleRepository.findByName(ROLE_ADMIN);
@@ -319,8 +321,8 @@ export async function createContainer(
   let reportLocation: UpdateLocation | undefined;
   let stopLocationSharing: StopSharing | undefined;
   let getPartnerWeather: GetPartnerWeather | undefined;
+  const locations = new SequelizeLocationRepository(sequelize);
   if (config.features.locationSharing) {
-    const locations = new SequelizeLocationRepository(sequelize);
     const locationViews = new LocationViews({
       locations,
       couples,
@@ -354,6 +356,17 @@ export async function createContainer(
       publisher: realtime,
     });
   }
+  const pushDevices = new SequelizePushDeviceRepository(sequelize);
+  const pushNotifications = new PushNotificationService({
+    devices: pushDevices,
+    sender: config.fcm ? new FcmPushSender(config.fcm, logger) : new LoggingPushSender(logger),
+    logger,
+  });
+  const pushTokenController = new PushTokenController({
+    registerPushToken: new RegisterPushToken(pushDevices),
+    unregisterPushToken: new UnregisterPushToken(pushDevices),
+  });
+
   const coupleController = new CoupleController({
     createHome: new CreateHome({
       unitOfWork,
@@ -367,7 +380,15 @@ export async function createContainer(
       users: userRepository,
       resolveAvatarUrl,
     }),
-    unlinkHome: new UnlinkHome({ unitOfWork, couples }),
+    unlinkHome: new UnlinkHome({
+      unitOfWork,
+      couples,
+      locations,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+      cleanupQueue: homeCleanupQueue,
+    }),
     touchPresence: new TouchPresence({ unitOfWork, couples, users: userRepository }),
     updateDistance: new UpdateDistance({ unitOfWork, couples }),
     updateMood: new UpdateMood({ unitOfWork, couples, users: userRepository }),
@@ -433,17 +454,6 @@ export async function createContainer(
     }),
   });
 
-  const pushDevices = new SequelizePushDeviceRepository(sequelize);
-  const pushNotifications = new PushNotificationService({
-    devices: pushDevices,
-    sender: config.fcm ? new FcmPushSender(config.fcm, logger) : new LoggingPushSender(logger),
-    logger,
-  });
-  const pushTokenController = new PushTokenController({
-    registerPushToken: new RegisterPushToken(pushDevices),
-    unregisterPushToken: new UnregisterPushToken(pushDevices),
-  });
-
   let vinylController: VinylController | null = null;
   let vinylGateway: VinylGateway | null = null;
   if (config.features.vinylRecords && objectStorage) {
@@ -492,7 +502,7 @@ export async function createContainer(
     }),
   });
 
-  const workers = startWorkers(config, logger);
+  const workers = startWorkers(config, logger, { sequelize, storage: objectStorage });
 
   return {
     config,
@@ -524,6 +534,7 @@ export async function createContainer(
       }
       await workers.close();
       await emailQueue.close();
+      await homeCleanupQueue.close();
       await safeQuit(queueRedis);
       await safeQuit(redis);
       await sequelize.close();

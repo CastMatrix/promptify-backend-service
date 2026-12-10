@@ -27,25 +27,19 @@ export class SequelizeLocationRepository implements LocationRepository {
     void sequelize;
   }
 
-  async findByUserId(
-    userId: string,
-    ctx?: PersistenceContext,
-  ): Promise<UserLocationRecord | null> {
+  async findByUserId(userId: string, ctx?: PersistenceContext): Promise<UserLocationRecord | null> {
     const row = await UserLocationModel.findByPk(userId, {
       transaction: unwrapTransaction(ctx),
     });
     return row ? toDomain(row.get()) : null;
   }
 
-  async findByHomeId(
-    homeId: string,
-    ctx?: PersistenceContext,
-  ): Promise<UserLocationRecord[]> {
+  async findByHomeId(homeId: string, ctx?: PersistenceContext): Promise<UserLocationRecord[]> {
     const rows = await UserLocationModel.findAll({
       where: { homeId },
       transaction: unwrapTransaction(ctx),
     });
-    return rows.map(row => toDomain(row.get()));
+    return rows.map((row) => toDomain(row.get()));
   }
 
   async upsert(record: UserLocationRecord, ctx?: PersistenceContext): Promise<void> {
@@ -75,6 +69,13 @@ export class SequelizeLocationRepository implements LocationRepository {
   async deleteByUserId(userId: string, ctx?: PersistenceContext): Promise<void> {
     await UserLocationModel.destroy({
       where: { userId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
+
+  async deleteByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    await UserLocationModel.destroy({
+      where: { homeId },
       transaction: unwrapTransaction(ctx),
     });
   }

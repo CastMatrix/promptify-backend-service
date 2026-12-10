@@ -275,4 +275,19 @@ export class SequelizeVinylRepository implements VinylRepository {
       },
     );
   }
+
+  async listRecordsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<VinylRecord[]> {
+    const rows = await VinylRecordModel.findAll({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+    return rows.map((row) => toRecord(row));
+  }
+
+  async deleteSessionByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    await VinylPlaybackSessionModel.destroy({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
 }

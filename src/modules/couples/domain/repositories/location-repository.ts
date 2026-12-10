@@ -7,4 +7,5 @@ export interface LocationRepository {
   findByHomeId(homeId: string, ctx?: PersistenceContext): Promise<UserLocationRecord[]>;
   upsert(record: UserLocationRecord, ctx?: PersistenceContext): Promise<void>;
   deleteByUserId(userId: string, ctx?: PersistenceContext): Promise<void>;
+  deleteByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
 }
