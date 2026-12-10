@@ -51,6 +51,7 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.reportLocation),
   );
   router.delete('/current/location', asyncHandler(input.controller.stopLocationSharing));
+  router.get('/current/partner-weather', asyncHandler(input.controller.partnerWeather));
   router.get(
     '/current/memories',
     validate({ query: listMemoriesQuerySchema }),

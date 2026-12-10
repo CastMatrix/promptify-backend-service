@@ -55,6 +55,7 @@ const environmentSchema = z
       .trim()
       .min(1)
       .default('Promptify/1.0 (couple-app)'),
+    WEATHER_PROVIDER: z.enum(['demo', 'open-meteo']).default('demo'),
     STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
     LOCAL_STORAGE_DIR: z.string().trim().min(1).default('storage'),
     S3_BUCKET: z.string().trim().min(3).optional(),
@@ -381,6 +382,7 @@ export interface AppConfig {
   fcm: { projectId: string; clientEmail: string; privateKey: string } | null;
   realtimePath: string;
   geocoding: { userAgent: string };
+  weatherProvider: 'demo' | 'open-meteo';
   corsOrigins: string[];
   argon2: {
     memoryCost: number;
@@ -587,6 +589,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
         : null,
     realtimePath: env.REALTIME_PATH,
     geocoding: { userAgent: env.NOMINATIM_USER_AGENT },
+    weatherProvider: env.WEATHER_PROVIDER,
     corsOrigins: env.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),

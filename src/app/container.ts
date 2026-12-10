@@ -79,6 +79,9 @@ import {
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
+import { GetPartnerWeather } from '@/modules/couples/application/use-cases/weather';
+import { DemoWeatherProvider } from '@/modules/couples/infrastructure/adapters/demo-weather-provider';
+import { OpenMeteoWeatherProvider } from '@/modules/couples/infrastructure/adapters/open-meteo-provider';
 import { CallSpotify } from '@/modules/spotify/application/use-cases/call-spotify';
 import {
   CompleteSpotify,
@@ -311,6 +314,7 @@ export async function createContainer(
   let getLocationView: GetDistanceView | undefined;
   let reportLocation: UpdateLocation | undefined;
   let stopLocationSharing: StopSharing | undefined;
+  let getPartnerWeather: GetPartnerWeather | undefined;
   if (config.features.locationSharing) {
     const locations = new SequelizeLocationRepository(sequelize);
     const locationViews = new LocationViews({
@@ -330,6 +334,15 @@ export async function createContainer(
       publisher: realtime,
     });
     getLocationView = new GetDistanceView({ views: locationViews });
+    getPartnerWeather = new GetPartnerWeather({
+      locations,
+      views: locationViews,
+      provider:
+        config.weatherProvider === 'open-meteo'
+          ? new OpenMeteoWeatherProvider()
+          : new DemoWeatherProvider(),
+      source: config.weatherProvider,
+    });
     locationGateway = new LocationGateway({
       updateLocation: reportLocation,
       stopSharing: stopLocationSharing,
@@ -365,6 +378,7 @@ export async function createContainer(
     getLocationView,
     reportLocation,
     stopLocationSharing,
+    getPartnerWeather,
   });
   const roleController = new RoleController({
     listRoles: new ListRoles(roleRepository),

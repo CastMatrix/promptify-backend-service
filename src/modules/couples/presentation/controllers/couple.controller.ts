@@ -27,6 +27,7 @@ import type {
   StopSharing,
   UpdateLocation,
 } from '@/modules/couples/application/use-cases/location';
+import type { GetPartnerWeather } from '@/modules/couples/application/use-cases/weather';
 import type {
   AnswerBody,
   CreateMemoryBody,
@@ -62,6 +63,7 @@ export class CoupleController {
       getLocationView?: GetDistanceView;
       reportLocation?: UpdateLocation;
       stopLocationSharing?: StopSharing;
+      getPartnerWeather?: GetPartnerWeather;
     },
   ) {}
 
@@ -236,6 +238,16 @@ export class CoupleController {
       userId: auth.userId,
     });
     sendSuccess(res, { message: 'Location sharing stopped successfully', data: view });
+  };
+
+  partnerWeather = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const getPartnerWeather = this.dependencies.getPartnerWeather;
+    if (!getPartnerWeather) {
+      throw new NotFoundError('Partner weather is not available');
+    }
+    const weather = await getPartnerWeather.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Partner weather fetched successfully', data: weather });
   };
 
   private requireLocation(): {
