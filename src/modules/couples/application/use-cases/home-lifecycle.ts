@@ -8,7 +8,12 @@ import type { CoupleRepository } from '@/modules/couples/domain/repositories/cou
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { seatOf } from '@/modules/couples/domain/types';
 import { openQuestion } from '@/modules/couples/application/question-flow';
-import { presentHome, type HomeView, type MemoryView } from '@/modules/couples/application/views';
+import {
+  presentHome,
+  type AvatarUrlResolver,
+  type HomeView,
+  type MemoryView,
+} from '@/modules/couples/application/views';
 
 export interface CreatedHome extends HomeView {
   doodles: MemoryView[];
@@ -20,6 +25,7 @@ export class CreateHome {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       users: UserRepository;
+      resolveAvatarUrl?: AvatarUrlResolver;
     },
   ) {}
 
@@ -33,7 +39,13 @@ export class CreateHome {
       }
       return insertUniqueHome(this.dependencies.couples, input.userId, now, ctx);
     });
-    const view = await presentHome(home, input.userId, this.dependencies.users, now);
+    const view = await presentHome(
+      home,
+      input.userId,
+      this.dependencies.users,
+      now,
+      this.dependencies.resolveAvatarUrl,
+    );
     return { ...view, doodles: [] };
   }
 }
@@ -44,6 +56,7 @@ export class JoinHome {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       users: UserRepository;
+      resolveAvatarUrl?: AvatarUrlResolver;
     },
   ) {}
 
@@ -81,13 +94,23 @@ export class JoinHome {
       await openQuestion(this.dependencies.couples, linked, 1, now, ctx);
       return linked;
     });
-    return presentHome(home, input.userId, this.dependencies.users, now);
+    return presentHome(
+      home,
+      input.userId,
+      this.dependencies.users,
+      now,
+      this.dependencies.resolveAvatarUrl,
+    );
   }
 }
 
 export class GetCurrentHome {
   constructor(
-    private readonly dependencies: { couples: CoupleRepository; users: UserRepository },
+    private readonly dependencies: {
+      couples: CoupleRepository;
+      users: UserRepository;
+      resolveAvatarUrl?: AvatarUrlResolver;
+    },
   ) {}
 
   async execute(input: { userId: string; now?: Date }): Promise<HomeView> {
@@ -96,7 +119,13 @@ export class GetCurrentHome {
     if (!home) {
       throw new NotFoundError('Home not found');
     }
-    return presentHome(home, input.userId, this.dependencies.users, now);
+    return presentHome(
+      home,
+      input.userId,
+      this.dependencies.users,
+      now,
+      this.dependencies.resolveAvatarUrl,
+    );
   }
 }
 

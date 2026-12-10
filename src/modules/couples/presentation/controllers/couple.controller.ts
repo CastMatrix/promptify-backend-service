@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { AuthenticationError } from '@/shared/errors/app-error';
+import { AuthenticationError, NotFoundError } from '@/shared/errors/app-error';
 import { sendSuccess } from '@/shared/presentation/http/api-response';
 import type { AnswerDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
 import type { GetDailyQuestion } from '@/modules/couples/application/use-cases/daily-question';
@@ -23,11 +23,17 @@ import type {
   UpsertMeetup,
 } from '@/modules/couples/application/use-cases/meetup-milestones';
 import type {
+  GetDistanceView,
+  StopSharing,
+  UpdateLocation,
+} from '@/modules/couples/application/use-cases/location';
+import type {
   AnswerBody,
   CreateMemoryBody,
   DistanceBody,
   JoinHomeBody,
   ListMemoriesQuery,
+  LocationBody,
   MeetupBody,
   MemoryParams,
   MilestoneBody,
@@ -53,6 +59,9 @@ export class CoupleController {
       upsertMeetup: UpsertMeetup;
       listMilestones: ListMilestones;
       createMilestone: CreateMilestone;
+      getLocationView?: GetDistanceView;
+      reportLocation?: UpdateLocation;
+      stopLocationSharing?: StopSharing;
     },
   ) {}
 
@@ -201,6 +210,45 @@ export class CoupleController {
     });
     sendSuccess(res, { status: 201, message: 'Milestone created successfully', data: milestone });
   };
+
+  locationView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireLocation().getLocationView.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Location view fetched successfully', data: view });
+  };
+
+  reportLocation = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as LocationBody;
+    const { reportLocation } = this.requireLocation();
+    const result = await reportLocation.execute({
+      userId: auth.userId,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      accuracyMeters: body.accuracy ?? null,
+    });
+    sendSuccess(res, { message: 'Location updated successfully', data: result });
+  };
+
+  stopLocationSharing = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireLocation().stopLocationSharing.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Location sharing stopped successfully', data: view });
+  };
+
+  private requireLocation(): {
+    getLocationView: GetDistanceView;
+    reportLocation: UpdateLocation;
+    stopLocationSharing: StopSharing;
+  } {
+    const { getLocationView, reportLocation, stopLocationSharing } = this.dependencies;
+    if (!getLocationView || !reportLocation || !stopLocationSharing) {
+      throw new NotFoundError('Location sharing is not available');
+    }
+    return { getLocationView, reportLocation, stopLocationSharing };
+  }
 
   private requireAuth(req: Request): NonNullable<Request['auth']> {
     if (!req.auth) {

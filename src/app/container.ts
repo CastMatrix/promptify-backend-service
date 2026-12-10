@@ -70,6 +70,15 @@ import {
   UpsertMeetup,
 } from '@/modules/couples/application/use-cases/meetup-milestones';
 import { CoupleController } from '@/modules/couples/presentation/controllers/couple.controller';
+import {
+  GetDistanceView,
+  LocationViews,
+  StopSharing,
+  UpdateLocation,
+} from '@/modules/couples/application/use-cases/location';
+import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
+import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
+import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
 import { CallSpotify } from '@/modules/spotify/application/use-cases/call-spotify';
 import {
   CompleteSpotify,
@@ -83,6 +92,44 @@ import { SpotifyWebClient } from '@/modules/spotify/infrastructure/spotify-web-c
 import { SpotifyController } from '@/modules/spotify/presentation/controllers/spotify.controller';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
 import type { SessionRepository } from '@/modules/auth/domain/repositories/session-repository';
+import { RedisIdempotencyStore } from '@/shared/infrastructure/cache/redis-idempotency-store';
+import type { ObjectStorage } from '@/shared/application/interfaces/object-storage';
+import { createObjectStorage } from '@/shared/infrastructure/storage/create-object-storage';
+import { S3ObjectStorage } from '@/shared/infrastructure/storage/s3-object-storage';
+import { SocketIoHub, homeRoom } from '@/app/realtime/socket-hub';
+import { GetAppConfig } from '@/modules/app-config/application/use-cases/get-app-config';
+import { AppConfigController } from '@/modules/app-config/presentation/controllers/app-config.controller';
+import { SequelizePushDeviceRepository } from '@/modules/notifications/infrastructure/persistence/sequelize-push-device.repository';
+import {
+  FcmPushSender,
+  LoggingPushSender,
+} from '@/modules/notifications/infrastructure/fcm-push-sender';
+import {
+  PushNotificationService,
+  RegisterPushToken,
+  UnregisterPushToken,
+} from '@/modules/notifications/application/use-cases/push-tokens';
+import { PushTokenController } from '@/modules/notifications/presentation/push-token.controller';
+import { VINYL_LIMITS } from '@/modules/vinyl/domain/rules';
+import { SequelizeVinylRepository } from '@/modules/vinyl/infrastructure/persistence/repositories/sequelize-vinyl.repository';
+import { CoupleHomeDirectory } from '@/modules/vinyl/infrastructure/adapters/couple-home-directory';
+import { RecordPresenter } from '@/modules/vinyl/application/views';
+import { CreateUpload } from '@/modules/vinyl/application/use-cases/create-upload';
+import {
+  CreateRecord,
+  DeleteRecord,
+  GetRecord,
+  ListRecords,
+  UpdateRecord,
+} from '@/modules/vinyl/application/use-cases/records';
+import { AddTrack, RemoveTrack } from '@/modules/vinyl/application/use-cases/tracks';
+import { CompleteRecord, SendRecord } from '@/modules/vinyl/application/use-cases/delivery';
+import {
+  ApplyPlaybackCommand,
+  GetPlaybackState,
+} from '@/modules/vinyl/application/use-cases/playback';
+import { VinylController } from '@/modules/vinyl/presentation/controllers/vinyl.controller';
+import { VinylGateway } from '@/modules/vinyl/presentation/realtime/vinyl.gateway';
 
 export interface AppContainer {
   config: AppConfig;
@@ -98,12 +145,23 @@ export interface AppContainer {
   coupleController: CoupleController;
   spotifyController: SpotifyController;
   roleController: RoleController;
+  appConfigController: AppConfigController;
+  pushTokenController: PushTokenController;
+  /** Null when VINYL_RECORDS_ENABLED is false. */
+  vinylController: VinylController | null;
+  /** Null when Listen Together is off. */
+  vinylGateway: VinylGateway | null;
+  /** Null when LOCATION_SHARING_ENABLED is false. */
+  locationGateway: LocationGateway | null;
+  objectStorage: ObjectStorage | null;
+  realtime: SocketIoHub;
   emailQueue: EmailNotificationQueue;
   close: () => Promise<void>;
 }
 
 export interface ContainerOverrides {
   googleOAuth?: GoogleOAuthClient;
+  objectStorage?: ObjectStorage | null;
 }
 
 async function safeQuit(client: Redis): Promise<void> {
@@ -227,10 +285,18 @@ export async function createContainer(
     beginGoogleOAuth,
     completeGoogleOAuth,
   });
+  const objectStorage =
+    overrides.objectStorage !== undefined ? overrides.objectStorage : createObjectStorage(config);
+  const resolveAvatarUrl = async (avatarKey: string): Promise<string | null> =>
+    objectStorage ? objectStorage.createDownloadUrl(avatarKey, config.mediaUrlTtlSeconds) : null;
   const userController = new UserController({
     listUsers: new ListUsers(userRepository),
     getUser: new GetUser(userRepository),
-    updateUser: new UpdateUser(userRepository),
+    updateUser: new UpdateUser({
+      users: userRepository,
+      storage: objectStorage,
+      urlTtlSeconds: config.mediaUrlTtlSeconds,
+    }),
     deleteUser: new DeleteUser({
       unitOfWork,
       users: userRepository,
@@ -240,10 +306,50 @@ export async function createContainer(
     }),
   });
   const couples = new SequelizeCoupleRepository(sequelize);
+  const realtime = new SocketIoHub();
+  let locationGateway: LocationGateway | null = null;
+  let getLocationView: GetDistanceView | undefined;
+  let reportLocation: UpdateLocation | undefined;
+  let stopLocationSharing: StopSharing | undefined;
+  if (config.features.locationSharing) {
+    const locations = new SequelizeLocationRepository(sequelize);
+    const locationViews = new LocationViews({
+      locations,
+      couples,
+      presence: realtime,
+    });
+    reportLocation = new UpdateLocation({
+      locations,
+      views: locationViews,
+      publisher: realtime,
+      geocoder: new NominatimGeocoder({ userAgent: config.geocoding.userAgent }),
+    });
+    stopLocationSharing = new StopSharing({
+      locations,
+      views: locationViews,
+      publisher: realtime,
+    });
+    getLocationView = new GetDistanceView({ views: locationViews });
+    locationGateway = new LocationGateway({
+      updateLocation: reportLocation,
+      stopSharing: stopLocationSharing,
+      views: locationViews,
+      publisher: realtime,
+    });
+  }
   const coupleController = new CoupleController({
-    createHome: new CreateHome({ unitOfWork, couples, users: userRepository }),
-    joinHome: new JoinHome({ unitOfWork, couples, users: userRepository }),
-    getCurrentHome: new GetCurrentHome({ couples, users: userRepository }),
+    createHome: new CreateHome({
+      unitOfWork,
+      couples,
+      users: userRepository,
+      resolveAvatarUrl,
+    }),
+    joinHome: new JoinHome({ unitOfWork, couples, users: userRepository, resolveAvatarUrl }),
+    getCurrentHome: new GetCurrentHome({
+      couples,
+      users: userRepository,
+      resolveAvatarUrl,
+    }),
     unlinkHome: new UnlinkHome({ unitOfWork, couples }),
     touchPresence: new TouchPresence({ unitOfWork, couples, users: userRepository }),
     updateDistance: new UpdateDistance({ unitOfWork, couples }),
@@ -256,6 +362,9 @@ export async function createContainer(
     upsertMeetup: new UpsertMeetup({ unitOfWork, couples }),
     listMilestones: new ListMilestones({ couples }),
     createMilestone: new CreateMilestone({ unitOfWork, couples }),
+    getLocationView,
+    reportLocation,
+    stopLocationSharing,
   });
   const roleController = new RoleController({
     listRoles: new ListRoles(roleRepository),
@@ -298,6 +407,63 @@ export async function createContainer(
     failureRedirectUrl: config.spotify?.failureRedirectUrl ?? null,
   });
 
+  const appConfigController = new AppConfigController({
+    getAppConfig: new GetAppConfig({
+      features: config.features,
+      realtimePath: config.realtimePath,
+      vinylLimits: VINYL_LIMITS,
+    }),
+  });
+
+  const pushDevices = new SequelizePushDeviceRepository(sequelize);
+  const pushNotifications = new PushNotificationService({
+    devices: pushDevices,
+    sender: config.fcm ? new FcmPushSender(config.fcm, logger) : new LoggingPushSender(logger),
+    logger,
+  });
+  const pushTokenController = new PushTokenController({
+    registerPushToken: new RegisterPushToken(pushDevices),
+    unregisterPushToken: new UnregisterPushToken(pushDevices),
+  });
+
+  let vinylController: VinylController | null = null;
+  let vinylGateway: VinylGateway | null = null;
+  if (config.features.vinylRecords && objectStorage) {
+    const records = new SequelizeVinylRepository(sequelize);
+    const directory = new CoupleHomeDirectory(couples, userRepository);
+    const presenter = new RecordPresenter({
+      storage: objectStorage,
+      directory,
+      urlTtlSeconds: config.mediaUrlTtlSeconds,
+    });
+    const recordDeps = { unitOfWork, records, directory, storage: objectStorage, presenter };
+    const delivery = { realtime, presence: realtime, notifier: pushNotifications };
+    const getPlaybackState = new GetPlaybackState({ records, directory });
+    const applyPlayback = new ApplyPlaybackCommand({
+      unitOfWork,
+      records,
+      directory,
+      ...delivery,
+      throttle: new RedisIdempotencyStore(redis),
+    });
+    vinylController = new VinylController({
+      createUpload: new CreateUpload({ directory, storage: objectStorage }),
+      createRecord: new CreateRecord(recordDeps),
+      updateRecord: new UpdateRecord(recordDeps),
+      deleteRecord: new DeleteRecord(recordDeps),
+      listRecords: new ListRecords(recordDeps),
+      getRecord: new GetRecord(recordDeps),
+      addTrack: new AddTrack(recordDeps),
+      removeTrack: new RemoveTrack(recordDeps),
+      sendRecord: new SendRecord({ ...recordDeps, ...delivery }),
+      completeRecord: new CompleteRecord({ ...recordDeps, realtime }),
+      getPlaybackState,
+    });
+    if (config.features.listenTogether) {
+      vinylGateway = new VinylGateway({ applyPlayback, getPlaybackState, directory, homeRoom });
+    }
+  }
+
   const workers = startWorkers(config, logger);
 
   return {
@@ -314,8 +480,19 @@ export async function createContainer(
     coupleController,
     spotifyController,
     roleController,
+    appConfigController,
+    pushTokenController,
+    vinylController,
+    vinylGateway,
+    locationGateway,
+    objectStorage,
+    realtime,
     emailQueue,
     close: async () => {
+      realtime.close();
+      if (objectStorage instanceof S3ObjectStorage) {
+        objectStorage.close();
+      }
       await workers.close();
       await emailQueue.close();
       await safeQuit(queueRedis);

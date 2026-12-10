@@ -13,6 +13,9 @@ import { requireJsonContentType } from '@/shared/presentation/middleware/content
 import { createErrorHandler } from '@/shared/presentation/middleware/error-handler';
 import { notFoundHandler } from '@/shared/presentation/middleware/not-found';
 import { createHealthRouter } from '@/shared/presentation/health/health.routes';
+import { LocalObjectStorage } from '@/shared/infrastructure/storage/local-object-storage';
+import { LOCAL_STORAGE_ROUTE } from '@/shared/infrastructure/storage/create-object-storage';
+import { createLocalStorageRouter } from '@/shared/presentation/storage/local-storage.routes';
 
 export function createApp(container: AppContainer): Express {
   const app = express();
@@ -23,6 +26,12 @@ export function createApp(container: AppContainer): Express {
   app.use(createSecurityHeaders(container.config));
   app.use(createCors(container.config));
   app.use(createRequestLogger(container.logger));
+  if (container.objectStorage instanceof LocalObjectStorage) {
+    app.use(
+      `${container.config.apiPrefix}${LOCAL_STORAGE_ROUTE}`,
+      createLocalStorageRouter(container.objectStorage),
+    );
+  }
   app.use(requireJsonContentType);
   app.use(express.json({ limit: container.config.bodyLimit }));
   app.use(cookieParser());

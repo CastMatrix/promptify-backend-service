@@ -9,6 +9,7 @@ import {
   distanceBodySchema,
   joinHomeBodySchema,
   listMemoriesQuerySchema,
+  locationBodySchema,
   meetupBodySchema,
   memoryParamsSchema,
   milestoneBodySchema,
@@ -43,6 +44,13 @@ export function createCoupleRouter(input: {
     validate({ body: moodBodySchema }),
     asyncHandler(input.controller.mood),
   );
+  router.get('/current/location', asyncHandler(input.controller.locationView));
+  router.put(
+    '/current/location',
+    validate({ body: locationBodySchema }),
+    asyncHandler(input.controller.reportLocation),
+  );
+  router.delete('/current/location', asyncHandler(input.controller.stopLocationSharing));
   router.get(
     '/current/memories',
     validate({ query: listMemoriesQuerySchema }),

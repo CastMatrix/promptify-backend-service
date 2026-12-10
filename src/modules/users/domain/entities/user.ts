@@ -7,6 +7,7 @@ export type UserStatus = 'active' | 'suspended' | 'deleted';
 export interface UserProps {
   email: string;
   name: string;
+  avatarKey: string | null;
   passwordHash: string | null;
   status: UserStatus;
   roleNames: string[];
@@ -46,6 +47,7 @@ function assertStatus(status: string): UserStatus {
 export class User extends Entity<string> {
   private email: Email;
   private name: string;
+  private avatarKeyValue: string | null;
   private passwordHash: string | null;
   private status: UserStatus;
   private roleNames: string[];
@@ -56,6 +58,7 @@ export class User extends Entity<string> {
     super(id, props.createdAt, props.updatedAt);
     this.email = Email.create(props.email);
     this.name = normalizeName(props.name);
+    this.avatarKeyValue = props.avatarKey;
     this.passwordHash = props.passwordHash;
     this.status = assertStatus(props.status);
     this.roleNames = [...props.roleNames];
@@ -77,6 +80,7 @@ export class User extends Entity<string> {
     return new User(input.id, {
       email: input.email,
       name: input.name,
+      avatarKey: null,
       passwordHash: input.passwordHash,
       status: 'active',
       roleNames: [],
@@ -92,6 +96,7 @@ export class User extends Entity<string> {
     return new User(input.id, {
       email: input.email,
       name: input.name,
+      avatarKey: null,
       passwordHash: null,
       status: 'active',
       roleNames: [],
@@ -108,6 +113,15 @@ export class User extends Entity<string> {
 
   rename(name: string, now = new Date()): void {
     this.name = normalizeName(name);
+    this.touch(now);
+  }
+
+  setAvatar(key: string | null, now = new Date()): void {
+    const next = key?.trim() ? key.trim() : null;
+    if (next && next.length > 300) {
+      throw new DomainException('INVALID_AVATAR_KEY', 'Avatar key is too long');
+    }
+    this.avatarKeyValue = next;
     this.touch(now);
   }
 
@@ -145,6 +159,10 @@ export class User extends Entity<string> {
 
   get displayName(): string {
     return this.name;
+  }
+
+  get avatarKey(): string | null {
+    return this.avatarKeyValue;
   }
 
   get password(): string | null {

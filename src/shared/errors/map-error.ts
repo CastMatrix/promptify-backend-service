@@ -44,6 +44,8 @@ function domainToAppError(error: DomainException): AppError {
     case 'INVALID_STATUS':
       return new ValidationError(error.message, null, { cause: error });
     case 'EMAIL_ALREADY_EXISTS':
+    case 'PLAYBACK_NOT_STARTED':
+    case 'NO_TRACK_SELECTED':
       return new ConflictError(error.message, null, { cause: error });
     case 'ACCOUNT_DISABLED':
       return new AuthorizationError(error.message, null, { cause: error });
@@ -51,6 +53,7 @@ function domainToAppError(error: DomainException): AppError {
       return new AuthenticationError('Invalid email or password', null, { cause: error });
     case 'USER_NOT_FOUND':
     case 'ROLE_NOT_FOUND':
+    case 'TRACK_NOT_FOUND':
       return new NotFoundError(error.message, null, { cause: error });
     default:
       return new ValidationError(error.message, null, { cause: error });

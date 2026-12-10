@@ -11,6 +11,9 @@ services:
       TZ: UTC
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${PGBOUNCER_HOST}:${PGBOUNCER_LISTEN_PORT}/${POSTGRES_DB}
       REDIS_URL: redis://${REDIS_HOST}:${REDIS_PORT}
+    volumes:
+      # Vinyl media when STORAGE_DRIVER=local. Production uses S3.
+      - media_data:/app/storage
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -87,3 +90,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  media_data:

@@ -14,8 +14,12 @@ import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
 export interface MemberView {
   id: string;
   name: string;
+  /** Signed profile photo URL when the member has one and the caller resolved it. */
+  avatarUrl: string | null;
   role: SeatRole;
 }
+
+export type AvatarUrlResolver = (avatarKey: string) => Promise<string | null>;
 
 export interface HomeView {
   id: string;
@@ -64,15 +68,18 @@ export async function presentHome(
   userId: string,
   users: UserRepository,
   now: Date,
+  resolveAvatarUrl?: AvatarUrlResolver,
 ): Promise<HomeView> {
   const role = seatOf(home, userId);
   if (!role) {
     throw new NotFoundError('Home not found');
   }
-  const you = await memberView(users, userId, role);
+  const you = await memberView(users, userId, role, resolveAvatarUrl);
   const otherId = partnerIdOf(home, userId);
   const partner =
-    home.status === 'linked' && otherId ? await memberView(users, otherId, opposite(role)) : null;
+    home.status === 'linked' && otherId
+      ? await memberView(users, otherId, opposite(role), resolveAvatarUrl)
+      : null;
   const partnerSeen = role === 'creator' ? home.invitedLastSeenAt : home.creatorLastSeenAt;
   const yours = role === 'creator' ? home.creatorMood : home.invitedMood;
   const partnerMood = role === 'creator' ? home.invitedMood : home.creatorMood;
@@ -131,12 +138,21 @@ async function memberView(
   users: UserRepository,
   userId: string,
   role: SeatRole,
+  resolveAvatarUrl?: AvatarUrlResolver,
 ): Promise<MemberView> {
   const user = await users.findById(userId);
   if (!user) {
     throw new NotFoundError('User not found');
   }
-  return { id: user.id, name: user.displayName, role };
+  let avatarUrl: string | null = null;
+  if (user.avatarKey && resolveAvatarUrl) {
+    try {
+      avatarUrl = await resolveAvatarUrl(user.avatarKey);
+    } catch {
+      avatarUrl = null;
+    }
+  }
+  return { id: user.id, name: user.displayName, avatarUrl, role };
 }
 
 function opposite(role: SeatRole): SeatRole {

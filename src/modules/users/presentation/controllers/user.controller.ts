@@ -50,7 +50,8 @@ export class UserController {
       actorId: auth.userId,
       permissions: auth.permissions,
       userId: params.id,
-      name: body.name,
+      ...(body.name !== undefined ? { name: body.name } : {}),
+      ...(body.avatarKey !== undefined ? { avatarKey: body.avatarKey } : {}),
     });
     sendSuccess(res, { message: 'User updated successfully', data: user });
   };

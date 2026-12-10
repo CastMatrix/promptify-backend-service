@@ -8,9 +8,11 @@ export const userIdParamsSchema = z
 
 export const updateUserBodySchema = z
   .object({
-    name: z.string().trim().min(1).max(100),
+    name: z.string().trim().min(1).max(100).optional(),
+    avatarKey: z.string().trim().min(1).max(300).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'Send at least one field to update');
 
 export const listUsersQuerySchema = z
   .object({

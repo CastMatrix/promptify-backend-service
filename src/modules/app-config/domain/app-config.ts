@@ -1,0 +1,22 @@
+export interface FeatureFlags {
+  spotify: boolean;
+  vinylRecords: boolean;
+  listenTogether: boolean;
+  locationSharing: boolean;
+}
+
+export interface VinylLimits {
+  maxTracksPerSide: number;
+  maxTrackDurationMs: number;
+  maxAudioBytes: number;
+  maxImageBytes: number;
+  audioContentTypes: readonly string[];
+  imageContentTypes: readonly string[];
+}
+
+/** What a client needs before it decides which features to show and which services to call. */
+export interface AppConfigView {
+  features: FeatureFlags;
+  realtime: { enabled: boolean; path: string };
+  vinyl: VinylLimits | null;
+}

@@ -5,6 +5,8 @@ import {
   JOIN_HOME_WINDOW_MS,
   SPOTIFY_CALL_MAX,
   SPOTIFY_WINDOW_MS,
+  VINYL_UPLOAD_MAX,
+  VINYL_UPLOAD_WINDOW_MS,
   createJoinHomeRateLimiter,
   createLoginRateLimiter,
   createRefreshRateLimiter,
@@ -16,6 +18,10 @@ import { createCoupleRouter } from '@/modules/couples/presentation/routes/couple
 import { createSpotifyRouter } from '@/modules/spotify/presentation/routes/spotify.routes';
 import { createUserRouter } from '@/modules/users/presentation/routes/user.routes';
 import { createRoleRouter } from '@/modules/roles/presentation/routes/role.routes';
+import { requireFeature } from '@/shared/presentation/middleware/require-feature';
+import { createAppConfigRouter } from '@/modules/app-config/presentation/routes/app-config.routes';
+import { createPushTokenRouter } from '@/modules/notifications/presentation/push-token.routes';
+import { createVinylRouter } from '@/modules/vinyl/presentation/routes/vinyl.routes';
 
 export function registerRoutes(container: AppContainer): Router {
   const authenticate = createAuthenticate({
@@ -25,8 +31,9 @@ export function registerRoutes(container: AppContainer): Router {
     getAccessProfile: (userId) => container.authorizationService.getAccessProfile(userId),
   });
 
-  const { rateLimit } = container.config;
+  const { rateLimit, features } = container.config;
   const router = Router();
+  router.use('/app-config', createAppConfigRouter({ controller: container.appConfigController }));
   router.use(
     '/auth',
     createAuthRouter({
@@ -55,6 +62,7 @@ export function registerRoutes(container: AppContainer): Router {
   router.use('/users', createUserRouter({ controller: container.userController, authenticate }));
   router.use(
     '/spotify',
+    requireFeature(features.spotify, 'Spotify'),
     createSpotifyRouter({
       controller: container.spotifyController,
       authenticate,
@@ -79,6 +87,27 @@ export function registerRoutes(container: AppContainer): Router {
       ),
     }),
   );
+  router.use(
+    '/devices',
+    createPushTokenRouter({ controller: container.pushTokenController, authenticate }),
+  );
+  if (container.vinylController) {
+    router.use(
+      '/vinyl',
+      createVinylRouter({
+        controller: container.vinylController,
+        authenticate,
+        uploadLimiter: createUserRateLimiter(
+          container.redis,
+          `${rateLimit.prefix}vinyl-upload:`,
+          VINYL_UPLOAD_MAX,
+          VINYL_UPLOAD_WINDOW_MS,
+        ),
+      }),
+    );
+  } else {
+    router.use('/vinyl', requireFeature(false, 'Vinyl records'));
+  }
   router.use('/', createRoleRouter({ controller: container.roleController, authenticate }));
   return router;
 }

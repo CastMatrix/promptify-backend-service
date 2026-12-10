@@ -127,6 +127,10 @@ export function createJoinHomeRateLimiter(
 export const SPOTIFY_CALL_MAX = 120;
 export const SPOTIFY_WINDOW_MS = 15 * 60 * 1000;
 
+/** Signed upload URLs for vinyl audio and photos, per authenticated user. */
+export const VINYL_UPLOAD_MAX = 60;
+export const VINYL_UPLOAD_WINDOW_MS = 15 * 60 * 1000;
+
 export function createUserRateLimiter(
   redis: Redis,
   prefix: string,

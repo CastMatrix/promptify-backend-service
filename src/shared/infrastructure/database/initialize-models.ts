@@ -17,7 +17,10 @@ import {
   initAuthModels,
 } from '@/modules/auth/infrastructure/persistence/models/auth.model';
 import { initCoupleModels } from '@/modules/couples/infrastructure/persistence/models/couple.model';
+import { initLocationModel } from '@/modules/couples/infrastructure/persistence/models/location.model';
 import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
+import { initVinylModels } from '@/modules/vinyl/infrastructure/persistence/models/vinyl.model';
+import { initNotificationModels } from '@/modules/notifications/infrastructure/persistence/push-device.model';
 
 let initialized = false;
 
@@ -29,7 +32,10 @@ export function initializeModels(sequelize: Sequelize): void {
   initUserModel(sequelize);
   initAuthModels(sequelize);
   initCoupleModels(sequelize);
+  initLocationModel(sequelize);
   initSpotifyModels(sequelize);
+  initVinylModels(sequelize);
+  initNotificationModels(sequelize);
 
   UserModel.belongsToMany(RoleModel, {
     through: UserRoleModel,

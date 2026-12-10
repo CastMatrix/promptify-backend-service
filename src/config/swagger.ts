@@ -1,6 +1,11 @@
 import type { AppConfig } from '@/config/env';
 import { coupleOpenApiPaths } from '@/config/couple-openapi';
 import { spotifyOpenApiPaths } from '@/config/spotify-openapi';
+import {
+  appConfigOpenApiPaths,
+  deviceOpenApiPaths,
+  vinylOpenApiPaths,
+} from '@/config/vinyl-openapi';
 
 const errorSchema = {
   type: 'object',
@@ -27,6 +32,7 @@ const userSchema = {
     id: { type: 'string', format: 'uuid' },
     email: { type: 'string', format: 'email' },
     name: { type: 'string' },
+    avatarUrl: { type: 'string', nullable: true },
     status: { type: 'string', enum: ['active', 'suspended', 'deleted'] },
     roles: { type: 'array', items: { type: 'string' } },
     permissions: { type: 'array', items: { type: 'string' } },
@@ -116,11 +122,18 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       { name: 'Users' },
       { name: 'Roles' },
       { name: 'Couples' },
-      {
-        name: 'Spotify',
-        description:
-          'Link a Spotify account, then call any personal-tier Web API path under /spotify. Catalog routes forward one Spotify endpoint each.',
-      },
+      { name: 'App config' },
+      { name: 'Devices' },
+      ...(config.features.vinylRecords ? [{ name: 'Vinyl' }] : []),
+      ...(config.features.spotify
+        ? [
+            {
+              name: 'Spotify',
+              description:
+                'Link a Spotify account, then call any personal-tier Web API path under /spotify. Catalog routes forward one Spotify endpoint each.',
+            },
+          ]
+        : []),
     ],
     components: {
       securitySchemes: {
@@ -130,7 +143,10 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     },
     paths: {
       ...coupleOpenApiPaths(prefix),
-      ...spotifyOpenApiPaths(prefix),
+      ...appConfigOpenApiPaths(prefix),
+      ...deviceOpenApiPaths(prefix),
+      ...(config.features.vinylRecords ? vinylOpenApiPaths(prefix) : {}),
+      ...(config.features.spotify ? spotifyOpenApiPaths(prefix) : {}),
       [`${prefix}/auth/register`]: {
         post: {
           tags: ['Auth'],
@@ -277,7 +293,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         },
         patch: {
           tags: ['Users'],
-          summary: 'Update a user name',
+          summary: 'Update a user name or avatar',
           security: [{ bearerAuth: [] }],
           parameters: [
             { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
@@ -288,8 +304,10 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['name'],
-                  properties: { name: { type: 'string' } },
+                  properties: {
+                    name: { type: 'string' },
+                    avatarKey: { type: 'string', nullable: true },
+                  },
                 },
               },
             },

@@ -4,6 +4,7 @@ export interface UserRow {
   id: string;
   email: string;
   name: string;
+  avatarKey: string | null;
   passwordHash: string | null;
   status: string;
   lastLoginAt: Date | null;
@@ -16,6 +17,7 @@ export class UserModel extends Model<UserRow, Omit<UserRow, 'deletedAt'>> implem
   declare id: string;
   declare email: string;
   declare name: string;
+  declare avatarKey: string | null;
   declare passwordHash: string | null;
   declare status: string;
   declare lastLoginAt: Date | null;
@@ -30,6 +32,7 @@ export function initUserModel(sequelize: Sequelize): void {
       id: { type: DataTypes.UUID, primaryKey: true, allowNull: false },
       email: { type: DataTypes.STRING(320), allowNull: false },
       name: { type: DataTypes.STRING(100), allowNull: false },
+      avatarKey: { type: DataTypes.STRING(300), allowNull: true },
       passwordHash: { type: DataTypes.STRING(255), allowNull: true },
       status: { type: DataTypes.STRING(20), allowNull: false },
       lastLoginAt: { type: DataTypes.DATE, allowNull: true },

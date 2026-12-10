@@ -13,5 +13,7 @@ coverage
 *.log
 tests
 README.md
+storage
+.tmp
 .vscode
 .idea

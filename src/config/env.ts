@@ -46,6 +46,31 @@ const environmentSchema = z
     SPOTIFY_REDIRECT_URI: z.string().url().optional(),
     SPOTIFY_SUCCESS_REDIRECT_URL: z.string().url().optional(),
     SPOTIFY_FAILURE_REDIRECT_URL: z.string().url().optional(),
+    SPOTIFY_ENABLED: z.enum(['true', 'false']).default('false'),
+    VINYL_RECORDS_ENABLED: z.enum(['true', 'false']).default('true'),
+    LISTEN_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
+    LOCATION_SHARING_ENABLED: z.enum(['true', 'false']).default('false'),
+    NOMINATIM_USER_AGENT: z
+      .string()
+      .trim()
+      .min(1)
+      .default('Promptify/1.0 (couple-app)'),
+    STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
+    LOCAL_STORAGE_DIR: z.string().trim().min(1).default('storage'),
+    S3_BUCKET: z.string().trim().min(3).optional(),
+    S3_REGION: z.string().trim().min(1).optional(),
+    S3_ENDPOINT: z.string().url().optional(),
+    S3_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().trim().min(1).optional(),
+    S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
+    MEDIA_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(43_200).default(3600),
+    FCM_PROJECT_ID: z.string().trim().min(1).optional(),
+    FCM_SERVICE_ACCOUNT_JSON: z.string().trim().min(1).optional(),
+    REALTIME_PATH: z
+      .string()
+      .trim()
+      .regex(/^\/[A-Za-z0-9._/-]*$/, 'REALTIME_PATH must start with /')
+      .default('/socket.io'),
     CORS_ORIGINS: z.string().trim().min(1),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
@@ -236,6 +261,58 @@ const environmentSchema = z
         message: 'Spotify redirect URLs require Spotify client credentials',
       });
     }
+    if (secureEnv && value.SPOTIFY_ENABLED === 'true' && spotifyCount < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SPOTIFY_ENABLED'],
+        message:
+          'SPOTIFY_ENABLED=true requires Spotify client credentials in staging or production',
+      });
+    }
+
+    const storageDriver = value.STORAGE_DRIVER ?? (secureEnv ? 's3' : 'local');
+    if (storageDriver === 'local' && secureEnv) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['STORAGE_DRIVER'],
+        message:
+          'STORAGE_DRIVER=local is for development and tests. Use s3 in staging or production',
+      });
+    }
+    if (
+      storageDriver === 's3' &&
+      value.VINYL_RECORDS_ENABLED === 'true' &&
+      (!value.S3_BUCKET || !value.S3_REGION)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['S3_BUCKET'],
+        message: 'S3_BUCKET and S3_REGION are required when vinyl records use S3',
+      });
+    }
+    if (Boolean(value.S3_ACCESS_KEY_ID) !== Boolean(value.S3_SECRET_ACCESS_KEY)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['S3_ACCESS_KEY_ID'],
+        message: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together',
+      });
+    }
+
+    if (Boolean(value.FCM_PROJECT_ID) !== Boolean(value.FCM_SERVICE_ACCOUNT_JSON)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FCM_PROJECT_ID'],
+        message: 'FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON must be set together',
+      });
+    }
+    if (value.FCM_SERVICE_ACCOUNT_JSON && !readServiceAccount(value.FCM_SERVICE_ACCOUNT_JSON)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FCM_SERVICE_ACCOUNT_JSON'],
+        message:
+          'FCM_SERVICE_ACCOUNT_JSON must be service account JSON (or base64 of it) with client_email and private_key',
+      });
+    }
 
     if (Boolean(value.ADMIN_SEED_EMAIL) !== Boolean(value.ADMIN_SEED_PASSWORD)) {
       ctx.addIssue({
@@ -298,6 +375,12 @@ export interface AppConfig {
     successRedirectUrl: string | null;
     failureRedirectUrl: string | null;
   } | null;
+  features: FeatureFlagsConfig;
+  storage: StorageConfig;
+  mediaUrlTtlSeconds: number;
+  fcm: { projectId: string; clientEmail: string; privateKey: string } | null;
+  realtimePath: string;
+  geocoding: { userAgent: string };
   corsOrigins: string[];
   argon2: {
     memoryCost: number;
@@ -334,6 +417,50 @@ export interface AppConfig {
   };
 }
 
+/** Product switches. The mobile app reads these from GET /app-config, so a backend env change turns a feature on or off. */
+export interface FeatureFlagsConfig {
+  spotify: boolean;
+  vinylRecords: boolean;
+  listenTogether: boolean;
+  locationSharing: boolean;
+}
+
+export type StorageConfig =
+  | {
+      driver: 's3';
+      bucket: string;
+      region: string;
+      endpoint: string | null;
+      accessKeyId: string | null;
+      secretAccessKey: string | null;
+      forcePathStyle: boolean;
+    }
+  | { driver: 'local'; directory: string }
+  | { driver: 'none' };
+
+interface ServiceAccount {
+  client_email: string;
+  private_key: string;
+}
+
+function readServiceAccount(raw: string): ServiceAccount | null {
+  const candidates = [raw];
+  if (!raw.trimStart().startsWith('{')) {
+    candidates.push(Buffer.from(raw, 'base64').toString('utf8'));
+  }
+  for (const text of candidates) {
+    try {
+      const parsed = JSON.parse(text) as Partial<ServiceAccount>;
+      if (typeof parsed.client_email === 'string' && typeof parsed.private_key === 'string') {
+        return { client_email: parsed.client_email, private_key: parsed.private_key };
+      }
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+}
+
 function normalizePem(value: string | undefined): string | null {
   if (!value) {
     return null;
@@ -368,6 +495,24 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
   const swaggerEnabled = env.SWAGGER_ENABLED
     ? env.SWAGGER_ENABLED === 'true'
     : env.NODE_ENV === 'development';
+  const vinylRecords = env.VINYL_RECORDS_ENABLED === 'true';
+  const storageDriver = env.STORAGE_DRIVER ?? (secureEnv ? 's3' : 'local');
+  const storage: StorageConfig = !vinylRecords
+    ? { driver: 'none' }
+    : storageDriver === 'local'
+      ? { driver: 'local', directory: env.LOCAL_STORAGE_DIR }
+      : {
+          driver: 's3',
+          bucket: env.S3_BUCKET as string,
+          region: env.S3_REGION as string,
+          endpoint: env.S3_ENDPOINT ?? null,
+          accessKeyId: env.S3_ACCESS_KEY_ID ?? null,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? null,
+          forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true',
+        };
+  const serviceAccount = env.FCM_SERVICE_ACCOUNT_JSON
+    ? readServiceAccount(env.FCM_SERVICE_ACCOUNT_JSON)
+    : null;
 
   return {
     nodeEnv: env.NODE_ENV,
@@ -424,6 +569,24 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
             failureRedirectUrl: env.SPOTIFY_FAILURE_REDIRECT_URL ?? null,
           }
         : null,
+    features: {
+      spotify: env.SPOTIFY_ENABLED === 'true',
+      vinylRecords,
+      listenTogether: vinylRecords && env.LISTEN_TOGETHER_ENABLED === 'true',
+      locationSharing: env.LOCATION_SHARING_ENABLED === 'true',
+    },
+    storage,
+    mediaUrlTtlSeconds: env.MEDIA_URL_TTL_SECONDS,
+    fcm:
+      env.FCM_PROJECT_ID && serviceAccount
+        ? {
+            projectId: env.FCM_PROJECT_ID,
+            clientEmail: serviceAccount.client_email,
+            privateKey: serviceAccount.private_key.replace(/\\n/g, '\n'),
+          }
+        : null,
+    realtimePath: env.REALTIME_PATH,
+    geocoding: { userAgent: env.NOMINATIM_USER_AGENT },
     corsOrigins: env.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),

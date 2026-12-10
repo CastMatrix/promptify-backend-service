@@ -28,6 +28,7 @@ describe('user domain', () => {
       id: '11111111-1111-4111-8111-111111111111',
       email: 'ada@example.com',
       name: 'Ada',
+      avatarKey: null,
       passwordHash: 'hash',
       status: 'suspended',
       roleNames: ['user'],

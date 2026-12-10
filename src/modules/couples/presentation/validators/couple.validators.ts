@@ -139,6 +139,25 @@ export const milestoneBodySchema = z
   })
   .strict();
 
+const coordinateFields = {
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100_000).optional(),
+};
+
+/** REST body for reporting the caller's own position. */
+export const locationBodySchema = z.object(coordinateFields).strict();
+
+/**
+ * Socket payload for `location:update`. The client-supplied timestamp is
+ * accepted for shape compatibility but never trusted — the server stamps its
+ * own receive time. Extra fields are tolerated for forward compatibility.
+ */
+export const locationUpdatePayloadSchema = z.object({
+  ...coordinateFields,
+  timestamp: z.string().optional(),
+});
+
 export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
 export type JoinHomeBody = z.infer<typeof joinHomeBodySchema>;
 export type DistanceBody = z.infer<typeof distanceBodySchema>;
@@ -149,3 +168,5 @@ export type ListMemoriesQuery = z.infer<typeof listMemoriesQuerySchema>;
 export type AnswerBody = z.infer<typeof answerBodySchema>;
 export type MeetupBody = z.infer<typeof meetupBodySchema>;
 export type MilestoneBody = z.infer<typeof milestoneBodySchema>;
+export type LocationBody = z.infer<typeof locationBodySchema>;
+export type LocationUpdatePayload = z.infer<typeof locationUpdatePayloadSchema>;

@@ -3,6 +3,7 @@ export type ErrorCode =
   | 'AUTHENTICATION_ERROR'
   | 'AUTHORIZATION_ERROR'
   | 'NOT_FOUND'
+  | 'FEATURE_DISABLED'
   | 'CONFLICT'
   | 'DATABASE_ERROR'
   | 'RATE_LIMITED'
@@ -79,6 +80,13 @@ export class NotFoundError extends AppError {
     options?: { cause?: unknown },
   ) {
     super(404, 'NOT_FOUND', message, details, options);
+  }
+}
+
+/** A route that exists but is switched off by a feature flag. Clients hide the feature on this code. */
+export class FeatureDisabledError extends AppError {
+  constructor(feature: string) {
+    super(404, 'FEATURE_DISABLED', `${feature} is not available`, { feature });
   }
 }
 

@@ -6,6 +6,7 @@ import { createContainer } from '@/app/container';
 import { createApp } from '@/app/app';
 import { startServer } from '@/app/server';
 import { registerShutdown } from '@/app/shutdown';
+import { createRealtimeServer } from '@/app/realtime/create-realtime-server';
 
 async function main(): Promise<void> {
   preferIpv4();
@@ -22,6 +23,7 @@ async function main(): Promise<void> {
   const container = await createContainer(config, logger);
   const app = createApp(container);
   const server = await startServer(app, config);
+  createRealtimeServer(server, container);
   registerShutdown({ server, container, logger, config });
   logger.info({ port: config.port, env: config.nodeEnv }, 'server started');
 }

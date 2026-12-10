@@ -40,6 +40,7 @@ export function registerShutdown(deps: ShutdownDeps): void {
 
     void (async () => {
       try {
+        deps.container.realtime.close();
         await closeServer(deps.server);
         await deps.container.close();
         clearTimeout(timer);

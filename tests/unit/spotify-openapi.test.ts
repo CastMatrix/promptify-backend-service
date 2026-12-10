@@ -17,6 +17,7 @@ const validEnv = {
   ARGON2_MEMORY_COST: '4096',
   ARGON2_TIME_COST: '1',
   ARGON2_PARALLELISM: '1',
+  SPOTIFY_ENABLED: 'true',
 };
 
 describe('Spotify OpenAPI', () => {

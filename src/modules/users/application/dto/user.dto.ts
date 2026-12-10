@@ -4,6 +4,8 @@ export interface UserDto {
   id: string;
   email: string;
   name: string;
+  /** Signed photo URL when the caller resolved one, otherwise null. */
+  avatarUrl: string | null;
   status: string;
   roles: string[];
   lastLoginAt: string | null;
@@ -15,11 +17,16 @@ export interface CurrentUserDto extends UserDto {
   permissions: string[];
 }
 
-export function toUserDto(user: User, roles: readonly string[]): UserDto {
+export function toUserDto(
+  user: User,
+  roles: readonly string[],
+  avatarUrl: string | null = null,
+): UserDto {
   return {
     id: user.id,
     email: user.emailAddress,
     name: user.displayName,
+    avatarUrl,
     status: user.accountStatus,
     roles: [...roles],
     lastLoginAt: user.lastLogin ? user.lastLogin.toISOString() : null,
