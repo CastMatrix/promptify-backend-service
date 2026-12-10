@@ -46,10 +46,11 @@ describe('vinyl record policy', () => {
     expect(canPlayTogether(draft, CREATOR)).toBe(false);
   });
 
-  it('shares a sent record with the recipient and freezes edits', () => {
+  it('shares a sent record with the recipient while the creator keeps editing', () => {
     const sent = record({ status: 'sent', recipientId: PARTNER, sentAt: new Date() });
     expect(canView(sent, PARTNER)).toBe(true);
-    expect(canEdit(sent, CREATOR)).toBe(false);
+    expect(canEdit(sent, CREATOR)).toBe(true);
+    expect(canEdit(sent, PARTNER)).toBe(false);
     expect(canPlayTogether(sent, PARTNER)).toBe(true);
     expect(canPlayTogether(sent, CREATOR)).toBe(true);
   });

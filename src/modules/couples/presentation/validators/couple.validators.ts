@@ -170,3 +170,21 @@ export type MeetupBody = z.infer<typeof meetupBodySchema>;
 export type MilestoneBody = z.infer<typeof milestoneBodySchema>;
 export type LocationBody = z.infer<typeof locationBodySchema>;
 export type LocationUpdatePayload = z.infer<typeof locationUpdatePayloadSchema>;
+
+/** Socket payload for `haptic:send`. The recipient is derived server-side from the linked home. */
+export const hapticSendPayloadSchema = z
+  .object({
+    pattern: z.enum([
+      'heartbeat',
+      'kiss',
+      'hug',
+      'miss_you',
+      'love_you',
+      'good_night',
+      'gentle_touch',
+      'reassurance',
+    ]),
+  })
+  .strict();
+
+export type HapticSendPayload = z.infer<typeof hapticSendPayloadSchema>;

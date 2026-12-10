@@ -56,6 +56,7 @@ export function createRealtimeServer(
     bindSocketHandler(socket, 'time:sync', handler, async () => ({ serverTime: Date.now() }));
     container.vinylGateway?.register(socket, userId, handler);
     container.locationGateway?.register(socket, userId, handler);
+    container.hapticGateway.register(socket, userId, handler);
   });
 
   container.realtime.attach(io);

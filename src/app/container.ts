@@ -79,6 +79,8 @@ import {
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
+import { SendHaptic } from '@/modules/couples/application/use-cases/haptic';
+import { HapticGateway } from '@/modules/couples/presentation/realtime/haptic.gateway';
 import { GetPartnerWeather } from '@/modules/couples/application/use-cases/weather';
 import { DemoWeatherProvider } from '@/modules/couples/infrastructure/adapters/demo-weather-provider';
 import { OpenMeteoWeatherProvider } from '@/modules/couples/infrastructure/adapters/open-meteo-provider';
@@ -156,6 +158,8 @@ export interface AppContainer {
   vinylGateway: VinylGateway | null;
   /** Null when LOCATION_SHARING_ENABLED is false. */
   locationGateway: LocationGateway | null;
+  /** Always constructed; registered whenever the realtime server attaches. */
+  hapticGateway: HapticGateway;
   objectStorage: ObjectStorage | null;
   realtime: SocketIoHub;
   emailQueue: EmailNotificationQueue;
@@ -478,6 +482,16 @@ export async function createContainer(
     }
   }
 
+  const hapticGateway = new HapticGateway({
+    sendHaptic: new SendHaptic({
+      couples,
+      users: userRepository,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+    }),
+  });
+
   const workers = startWorkers(config, logger);
 
   return {
@@ -499,6 +513,7 @@ export async function createContainer(
     vinylController,
     vinylGateway,
     locationGateway,
+    hapticGateway,
     objectStorage,
     realtime,
     emailQueue,

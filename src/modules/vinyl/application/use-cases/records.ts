@@ -122,7 +122,7 @@ export class UpdateRecord {
         lock: true,
       });
       if (!canEdit(current, input.userId)) {
-        throw new ConflictError('Only an unsent record can be edited');
+        throw new ConflictError('Only the person who made this record can edit it');
       }
       const patch = input.patch;
       const updated: VinylRecord = {

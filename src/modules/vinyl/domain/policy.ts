@@ -10,8 +10,13 @@ export function canView(record: VinylRecord, userId: string): boolean {
   return record.status === 'sent' && record.recipientId === userId;
 }
 
+/**
+ * The creator can keep shaping their record after sending it — adding
+ * voice messages, trimming tracks, updating the label and surprise —
+ * and the partner hears the current pressing. The recipient never edits.
+ */
 export function canEdit(record: VinylRecord, userId: string): boolean {
-  return record.creatorId === userId && record.status === 'draft';
+  return record.creatorId === userId;
 }
 
 export function directionFor(record: VinylRecord, userId: string): RecordDirection {

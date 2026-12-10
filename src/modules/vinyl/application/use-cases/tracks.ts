@@ -55,7 +55,7 @@ export class AddTrack {
         lock: true,
       });
       if (!canEdit(current, input.userId)) {
-        throw new ConflictError('Tracks can only be added before the record is sent');
+        throw new ConflictError('Only the person who made this record can add tracks');
       }
       const existing = await this.dependencies.records.listTracks(current.id, ctx);
       const onSide = existing.filter((track) => track.side === input.side);
