@@ -5,8 +5,7 @@ import type { UserRepository } from '@/modules/users/domain/repositories/user-re
 import { toUserDto, type UserDto } from '@/modules/users/application/dto/user.dto';
 
 /** Avatar uploads arrive through the vinyl upload tickets as `avatar-photo` media. */
-const AVATAR_KEY_PATTERN =
-  /^vinyl\/[0-9a-f-]{36}\/avatar-photo\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/;
+const AVATAR_KEY_PATTERN = /^vinyl\/[0-9a-f-]{36}\/avatar-photo\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/;
 const AVATAR_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 const AVATAR_URL_TTL_SECONDS = 3600;
@@ -29,6 +28,8 @@ export class UpdateUser {
     permissions: ReadonlySet<string>;
     userId: string;
     name?: string;
+    /** Language preference ('en' | 'ta' | 'hi'); undefined leaves it unchanged. */
+    locale?: string;
     /** Undefined leaves the photo unchanged; null removes it. */
     avatarKey?: string | null;
   }): Promise<UserDto> {
@@ -42,6 +43,9 @@ export class UpdateUser {
     }
     if (input.name !== undefined) {
       user.rename(input.name);
+    }
+    if (input.locale !== undefined) {
+      user.setLocale(input.locale);
     }
 
     const previousKey = user.avatarKey;

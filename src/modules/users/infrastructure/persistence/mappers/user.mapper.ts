@@ -15,6 +15,7 @@ export const UserMapper = {
       id: row.id,
       email: row.email,
       name: row.name,
+      locale: row.locale,
       avatarKey: row.avatarKey,
       passwordHash: row.passwordHash,
       status: statusFrom(row.status),

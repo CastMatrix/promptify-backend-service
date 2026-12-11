@@ -4,6 +4,8 @@ export interface UserDto {
   id: string;
   email: string;
   name: string;
+  /** Language preference: 'en' | 'ta' | 'hi'. */
+  locale: string;
   /** Signed photo URL when the caller resolved one, otherwise null. */
   avatarUrl: string | null;
   status: string;
@@ -26,6 +28,7 @@ export function toUserDto(
     id: user.id,
     email: user.emailAddress,
     name: user.displayName,
+    locale: user.locale,
     avatarUrl,
     status: user.accountStatus,
     roles: [...roles],

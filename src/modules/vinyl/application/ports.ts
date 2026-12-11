@@ -8,6 +8,8 @@ export interface HomeMembership {
 export interface HomeDirectory {
   membershipFor(userId: string): Promise<HomeMembership | null>;
   displayName(userId: string): Promise<string | null>;
+  /** The user's language preference, for rendering pushes in their language. */
+  locale(userId: string): Promise<string | null>;
 }
 
 /** Pushes realtime events to sockets. A no-op until the Socket.IO server is attached. */

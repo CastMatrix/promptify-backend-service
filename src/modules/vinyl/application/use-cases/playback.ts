@@ -11,6 +11,7 @@ import type {
   Throttle,
 } from '@/modules/vinyl/application/ports';
 import { presentPlayback, type PlaybackStateView } from '@/modules/vinyl/application/views';
+import { notificationText } from '@/shared/i18n/notifications';
 import { requireMembership } from '@/modules/vinyl/application/access';
 
 const PLAY_PUSH_WINDOW_SECONDS = 30 * 60;
@@ -136,10 +137,13 @@ export class ApplyPlaybackCommand {
     if (!fresh) {
       return;
     }
-    const name = (await this.dependencies.directory.displayName(userId)) ?? 'Your partner';
+    const locale = (await this.dependencies.directory.locale(partnerId)) ?? undefined;
+    const name =
+      (await this.dependencies.directory.displayName(userId)) ??
+      notificationText(locale, 'fallback.partnerName');
     await this.dependencies.notifier.notify(partnerId, {
-      title: `${name} is playing a record for you`,
-      body: `Join "${title}" and listen together.`,
+      title: notificationText(locale, 'record.playing.title', { name }),
+      body: notificationText(locale, 'record.playing.body', { title }),
       data: { route: 'Mixtape', recordId: state.recordId, action: 'listen-together' },
     });
   }

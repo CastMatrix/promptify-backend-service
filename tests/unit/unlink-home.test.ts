@@ -13,6 +13,7 @@ import {
   type HomeCleanupJobData,
 } from '@/jobs/process-home-cleanup';
 import type { VinylRecord } from '@/modules/vinyl/domain/types';
+import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
 
 const USER_A = '11111111-1111-4111-8111-111111111111';
 const USER_B = '22222222-2222-4222-8222-222222222222';
@@ -77,6 +78,9 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedLocationHomes.push(homeId);
       },
     } as unknown as HomeCleanupDeps['locations'],
+    users: {
+      findById: async () => null,
+    } as unknown as UserRepository,
     publisher: {
       toHome: () => undefined,
       toUser: (userId: string, event: string, payload: unknown) => {

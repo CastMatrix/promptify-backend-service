@@ -26,4 +26,9 @@ export class CoupleHomeDirectory implements HomeDirectory {
     const user = await this.users.findById(userId);
     return user ? user.displayName : null;
   }
+
+  async locale(userId: string): Promise<string | null> {
+    const user = await this.users.findById(userId);
+    return user ? user.locale : null;
+  }
 }

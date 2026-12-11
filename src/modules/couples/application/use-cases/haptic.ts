@@ -1,9 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from '@/shared/errors/app-error';
-import {
-  HAPTIC_PATTERN_INFO,
-  isHapticPattern,
-  type HapticPattern,
-} from '@/modules/couples/domain/haptic';
+import { isHapticPattern, type HapticPattern } from '@/modules/couples/domain/haptic';
+import { notificationText } from '@/shared/i18n/notifications';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import { partnerIdOf } from '@/modules/couples/domain/types';
 import type {
@@ -21,7 +18,7 @@ export interface SendHapticResult {
 }
 
 interface UserNameReader {
-  findById(userId: string): Promise<{ displayName: string } | null>;
+  findById(userId: string): Promise<{ displayName: string; locale?: string } | null>;
 }
 
 /**
@@ -71,7 +68,6 @@ export class SendHaptic {
     }
     this.lastSentAt.set(input.userId, at);
 
-    const info = HAPTIC_PATTERN_INFO[input.pattern];
     const online = await this.dependencies.presence.isOnline(partnerId);
     if (online) {
       this.dependencies.publisher.toUser(partnerId, HAPTIC_RECEIVED_EVENT, {
@@ -83,10 +79,14 @@ export class SendHaptic {
     }
 
     const sender = await this.dependencies.users.findById(input.userId);
-    const senderName = sender?.displayName ?? 'Your partner';
+    const partner = await this.dependencies.users.findById(partnerId);
+    const locale = partner?.locale;
+    const senderName = sender?.displayName ?? notificationText(locale, 'fallback.partnerName');
     await this.dependencies.notifier.notify(partnerId, {
-      title: `${senderName} sent you a ${info.label} ${info.emoji}`,
-      body: info.meaning,
+      title: notificationText(locale, `haptic.${input.pattern}.title`, {
+        name: senderName,
+      }),
+      body: notificationText(locale, `haptic.${input.pattern}.body`),
       data: { route: 'Play' },
     });
     return { delivered: false };

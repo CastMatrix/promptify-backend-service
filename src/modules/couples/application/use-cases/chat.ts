@@ -16,6 +16,7 @@ import {
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { ChatRepository } from '@/modules/couples/domain/repositories/chat-repository';
 import { partnerIdOf, type HomeRecord } from '@/modules/couples/domain/types';
+import { notificationText } from '@/shared/i18n/notifications';
 import type {
   PartnerNotifier,
   PresenceReader,
@@ -33,7 +34,7 @@ export const CHAT_DELETED_EVENT = 'chat:deleted';
 export const CHAT_TYPING_EVENT = 'chat:typing';
 
 interface UserNameReader {
-  findById(userId: string): Promise<{ displayName: string } | null>;
+  findById(userId: string): Promise<{ displayName: string; locale?: string } | null>;
 }
 
 interface ChatDeps {
@@ -250,9 +251,11 @@ export class SendChatMessage {
       this.dependencies.publisher.toUser(input.userId, CHAT_RECEIVED_EVENT, forSender);
       if (outcome.record.deliveredAt === null) {
         const sender = await this.dependencies.users.findById(input.userId);
-        const senderName = sender?.displayName ?? 'Your partner';
+        const partner = await this.dependencies.users.findById(partnerId);
+        const locale = partner?.locale;
+        const senderName = sender?.displayName ?? notificationText(locale, 'fallback.partnerName');
         await this.dependencies.notifier.notify(partnerId, {
-          title: `${senderName} sent you a message`,
+          title: notificationText(locale, 'chat.received', { name: senderName }),
           body: truncatePreview(text),
           data: { route: 'Chat' },
         });

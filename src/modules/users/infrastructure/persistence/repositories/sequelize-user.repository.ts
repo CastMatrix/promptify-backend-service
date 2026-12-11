@@ -100,6 +100,7 @@ export class SequelizeUserRepository implements UserRepository {
       id: user.id,
       email: user.emailAddress,
       name: user.displayName,
+      locale: user.locale,
       avatarKey: user.avatarKey,
       passwordHash: user.password,
       status: user.accountStatus,
@@ -116,6 +117,7 @@ export class SequelizeUserRepository implements UserRepository {
       existing.set({
         email: values.email,
         name: values.name,
+        locale: values.locale,
         avatarKey: values.avatarKey,
         passwordHash: values.passwordHash,
         status: values.status,

@@ -1,5 +1,6 @@
 import { DomainException } from '@/shared/domain/domain-exception';
 import { Entity } from '@/shared/domain/entity';
+import { isSupportedLocale, normalizeLocale, type SupportedLocale } from '@/shared/i18n/locales';
 import { Email } from '@/modules/users/domain/value-objects/email';
 
 export type UserStatus = 'active' | 'suspended' | 'deleted';
@@ -7,6 +8,8 @@ export type UserStatus = 'active' | 'suspended' | 'deleted';
 export interface UserProps {
   email: string;
   name: string;
+  /** Language preference; omitted props (older fixtures) default to 'en'. */
+  locale?: string;
   avatarKey: string | null;
   passwordHash: string | null;
   status: UserStatus;
@@ -47,6 +50,7 @@ function assertStatus(status: string): UserStatus {
 export class User extends Entity<string> {
   private email: Email;
   private name: string;
+  private localeValue: SupportedLocale;
   private avatarKeyValue: string | null;
   private passwordHash: string | null;
   private status: UserStatus;
@@ -58,6 +62,7 @@ export class User extends Entity<string> {
     super(id, props.createdAt, props.updatedAt);
     this.email = Email.create(props.email);
     this.name = normalizeName(props.name);
+    this.localeValue = normalizeLocale(props.locale);
     this.avatarKeyValue = props.avatarKey;
     this.passwordHash = props.passwordHash;
     this.status = assertStatus(props.status);
@@ -116,6 +121,15 @@ export class User extends Entity<string> {
     this.touch(now);
   }
 
+  setLocale(locale: string, now = new Date()): void {
+    const primary = locale.trim().toLowerCase().split(/[-_]/)[0] ?? '';
+    if (!isSupportedLocale(primary)) {
+      throw new DomainException('INVALID_LOCALE', 'Locale is not supported');
+    }
+    this.localeValue = primary;
+    this.touch(now);
+  }
+
   setAvatar(key: string | null, now = new Date()): void {
     const next = key?.trim() ? key.trim() : null;
     if (next && next.length > 300) {
@@ -159,6 +173,10 @@ export class User extends Entity<string> {
 
   get displayName(): string {
     return this.name;
+  }
+
+  get locale(): SupportedLocale {
+    return this.localeValue;
   }
 
   get avatarKey(): string | null {

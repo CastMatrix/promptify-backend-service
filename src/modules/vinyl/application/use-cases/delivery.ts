@@ -6,6 +6,7 @@ import type {
   RealtimePublisher,
 } from '@/modules/vinyl/application/ports';
 import { requireMembership, requireVisibleRecord } from '@/modules/vinyl/application/access';
+import { notificationText } from '@/shared/i18n/notifications';
 import type { RecordDependencies } from '@/modules/vinyl/application/use-cases/records';
 
 export const VINYL_EVENTS = {
@@ -72,9 +73,14 @@ export class SendRecord {
       sentAt: now.toISOString(),
     });
     if (!(await this.dependencies.presence.isOnline(partnerId))) {
+      const locale = (await this.dependencies.directory.locale(partnerId)) ?? undefined;
+      const pushName =
+        senderName === 'Your partner'
+          ? notificationText(locale, 'fallback.partnerName')
+          : senderName;
       await this.dependencies.notifier.notify(partnerId, {
-        title: `${senderName} sent you a record`,
-        body: `"${record.title}" is waiting on your turntable.`,
+        title: notificationText(locale, 'record.received.title', { name: pushName }),
+        body: notificationText(locale, 'record.received.body', { title: record.title }),
         data: { route: 'Mixtape', recordId: record.id },
       });
     }

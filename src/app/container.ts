@@ -398,6 +398,7 @@ export async function createContainer(
       unitOfWork,
       couples,
       locations,
+      users: userRepository,
       publisher: realtime,
       presence: realtime,
       notifier: pushNotifications,

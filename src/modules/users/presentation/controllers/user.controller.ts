@@ -52,6 +52,7 @@ export class UserController {
       userId: params.id,
       ...(body.name !== undefined ? { name: body.name } : {}),
       ...(body.avatarKey !== undefined ? { avatarKey: body.avatarKey } : {}),
+      ...(body.locale !== undefined ? { locale: body.locale } : {}),
     });
     sendSuccess(res, { message: 'User updated successfully', data: user });
   };

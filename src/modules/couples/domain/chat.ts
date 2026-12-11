@@ -48,8 +48,17 @@ export function normalizeChatBody(value: unknown): string | null {
 }
 
 export function truncatePreview(body: string): string {
-  if (body.length <= CHAT_RULES.pushPreviewLength) {
+  // Grapheme-safe: never split combining marks (Tamil/Hindi vowel
+  // signs) or emoji sequences when cutting the push preview.
+  const max = CHAT_RULES.pushPreviewLength;
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const segments = [...segmenter.segment(body)];
+  if (segments.length <= max) {
     return body;
   }
-  return `${body.slice(0, CHAT_RULES.pushPreviewLength - 1)}…`;
+  const kept = segments
+    .slice(0, max - 1)
+    .map((part) => part.segment)
+    .join('');
+  return `${kept}…`;
 }

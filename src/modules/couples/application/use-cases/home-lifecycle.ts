@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '@/shared/errors/app-error';
 import { DomainException } from '@/shared/domain/domain-exception';
 import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
+import { notificationText } from '@/shared/i18n/notifications';
 import { generateInviteCode } from '@/modules/couples/domain/invite-code';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
@@ -156,6 +157,7 @@ export class UnlinkHome {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       locations: LocationRepository;
+      users: UserRepository;
       publisher: RealtimePublisher;
       presence: PresenceReader;
       notifier: PartnerNotifier;
@@ -196,9 +198,11 @@ export class UnlinkHome {
       this.dependencies.publisher.toUser(dissolved.partnerId, HOME_UNLINKED_EVENT, payload);
       const partnerOnline = await this.dependencies.presence.isOnline(dissolved.partnerId);
       if (!partnerOnline) {
+        const partner = await this.dependencies.users.findById(dissolved.partnerId);
+        const locale = partner?.locale;
         await this.dependencies.notifier.notify(dissolved.partnerId, {
-          title: 'Your shared home was unlinked',
-          body: 'You can start a new home or join one with an invite code.',
+          title: notificationText(locale, 'home.unlinkedTitle'),
+          body: notificationText(locale, 'home.unlinkedBody'),
           data: { route: 'OnboardingInvite' },
         });
       }
