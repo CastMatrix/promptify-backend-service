@@ -4,6 +4,7 @@ import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import type { ObjectStorage } from '@/shared/application/interfaces/object-storage';
 import { toPaginationMeta, type Paginated } from '@/shared/application/services/pagination';
 import { canEdit } from '@/modules/vinyl/domain/policy';
+import { MAX_RECORDS_PER_HOME } from '@/modules/vinyl/domain/rules';
 import type { VinylRecord } from '@/modules/vinyl/domain/types';
 import type {
   RecordBox,
@@ -95,7 +96,18 @@ export class CreateRecord {
       createdAt: now,
       updatedAt: now,
     };
-    await this.dependencies.records.insertRecord(record);
+    await this.dependencies.unitOfWork.execute(async (ctx) => {
+      // Serialize per home so two partners creating at the same moment
+      // cannot both pass the count check and exceed the cap.
+      await this.dependencies.records.lockHomeForWrite(membership.homeId, ctx);
+      const existing = await this.dependencies.records.countRecords(membership.homeId, ctx);
+      if (existing >= MAX_RECORDS_PER_HOME) {
+        throw new ConflictError(
+          `A couple can keep up to ${MAX_RECORDS_PER_HOME} records. Delete one to make a new record.`,
+        );
+      }
+      await this.dependencies.records.insertRecord(record, ctx);
+    });
     return this.dependencies.presenter.detail(record, [], input.userId);
   }
 }

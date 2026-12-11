@@ -43,5 +43,12 @@ export interface VinylRepository {
   ): Promise<PlaybackSession | null>;
   saveSession(session: PlaybackSession, ctx?: PersistenceContext): Promise<void>;
   listRecordsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<VinylRecord[]>;
+  countRecords(homeId: string, ctx?: PersistenceContext): Promise<number>;
+  /**
+   * Takes a transaction-scoped advisory lock for the home so concurrent
+   * writers (for example two partners creating records at the same time)
+   * serialize. Must be called inside a unit of work.
+   */
+  lockHomeForWrite(homeId: string, ctx?: PersistenceContext): Promise<void>;
   deleteSessionByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
 }

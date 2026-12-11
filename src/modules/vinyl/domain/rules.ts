@@ -1,6 +1,8 @@
 import type { MediaPurpose } from '@/modules/vinyl/domain/types';
 
 export const MAX_TRACKS_PER_SIDE = 4;
+/** A couple can keep at most this many records in total (drafts and sent). */
+export const MAX_RECORDS_PER_HOME = 8;
 export const MAX_TRACK_DURATION_MS = 10 * 60 * 1000;
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -54,6 +56,7 @@ export function extensionFor(contentType: string): string {
 
 export const VINYL_LIMITS = {
   maxTracksPerSide: MAX_TRACKS_PER_SIDE,
+  maxRecordsPerHome: MAX_RECORDS_PER_HOME,
   maxTrackDurationMs: MAX_TRACK_DURATION_MS,
   maxAudioBytes: MAX_AUDIO_BYTES,
   maxImageBytes: MAX_IMAGE_BYTES,

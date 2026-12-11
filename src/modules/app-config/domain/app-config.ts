@@ -7,6 +7,7 @@ export interface FeatureFlags {
 
 export interface VinylLimits {
   maxTracksPerSide: number;
+  maxRecordsPerHome: number;
   maxTrackDurationMs: number;
   maxAudioBytes: number;
   maxImageBytes: number;

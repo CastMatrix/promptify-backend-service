@@ -284,6 +284,20 @@ export class SequelizeVinylRepository implements VinylRepository {
     return rows.map((row) => toRecord(row));
   }
 
+  async countRecords(homeId: string, ctx?: PersistenceContext): Promise<number> {
+    return VinylRecordModel.count({
+      where: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
+
+  async lockHomeForWrite(homeId: string, ctx?: PersistenceContext): Promise<void> {
+    await this.sequelize.query('SELECT pg_advisory_xact_lock(hashtext(:homeId))', {
+      replacements: { homeId },
+      transaction: unwrapTransaction(ctx),
+    });
+  }
+
   async deleteSessionByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void> {
     await VinylPlaybackSessionModel.destroy({
       where: { homeId },
