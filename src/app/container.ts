@@ -82,6 +82,17 @@ import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nom
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
 import { SendHaptic } from '@/modules/couples/application/use-cases/haptic';
 import { HapticGateway } from '@/modules/couples/presentation/realtime/haptic.gateway';
+import { SequelizeChatRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-chat.repository';
+import {
+  DeleteChatMessage,
+  EditChatMessage,
+  GetChatSummary,
+  ListChatMessages,
+  MarkChatRead,
+  SendChatMessage,
+} from '@/modules/couples/application/use-cases/chat';
+import { ChatController } from '@/modules/couples/presentation/controllers/chat.controller';
+import { ChatGateway } from '@/modules/couples/presentation/realtime/chat.gateway';
 import { GetPartnerWeather } from '@/modules/couples/application/use-cases/weather';
 import { DemoWeatherProvider } from '@/modules/couples/infrastructure/adapters/demo-weather-provider';
 import { OpenMeteoWeatherProvider } from '@/modules/couples/infrastructure/adapters/open-meteo-provider';
@@ -149,6 +160,7 @@ export interface AppContainer {
   authController: AuthController;
   userController: UserController;
   coupleController: CoupleController;
+  chatController: ChatController;
   spotifyController: SpotifyController;
   roleController: RoleController;
   appConfigController: AppConfigController;
@@ -161,6 +173,8 @@ export interface AppContainer {
   locationGateway: LocationGateway | null;
   /** Always constructed; registered whenever the realtime server attaches. */
   hapticGateway: HapticGateway;
+  /** Always constructed; registered whenever the realtime server attaches. */
+  chatGateway: ChatGateway;
   objectStorage: ObjectStorage | null;
   realtime: SocketIoHub;
   emailQueue: EmailNotificationQueue;
@@ -405,6 +419,35 @@ export async function createContainer(
     stopLocationSharing,
     getPartnerWeather,
   });
+  const chatDeps = {
+    unitOfWork,
+    couples,
+    chats: new SequelizeChatRepository(sequelize),
+    users: userRepository,
+    publisher: realtime,
+    presence: realtime,
+    notifier: pushNotifications,
+  };
+  const sendChatMessage = new SendChatMessage(chatDeps);
+  const markChatRead = new MarkChatRead(chatDeps);
+  const editChatMessage = new EditChatMessage(chatDeps);
+  const deleteChatMessage = new DeleteChatMessage(chatDeps);
+  const chatController = new ChatController({
+    sendMessage: sendChatMessage,
+    listMessages: new ListChatMessages(chatDeps),
+    getSummary: new GetChatSummary(chatDeps),
+    markRead: markChatRead,
+    editMessage: editChatMessage,
+    deleteMessage: deleteChatMessage,
+  });
+  const chatGateway = new ChatGateway({
+    couples,
+    publisher: realtime,
+    sendMessage: sendChatMessage,
+    markRead: markChatRead,
+    editMessage: editChatMessage,
+    deleteMessage: deleteChatMessage,
+  });
   const roleController = new RoleController({
     listRoles: new ListRoles(roleRepository),
     listPermissions: new ListPermissions(roleRepository),
@@ -516,6 +559,7 @@ export async function createContainer(
     authController,
     userController,
     coupleController,
+    chatController,
     spotifyController,
     roleController,
     appConfigController,
@@ -524,6 +568,7 @@ export async function createContainer(
     vinylGateway,
     locationGateway,
     hapticGateway,
+    chatGateway,
     objectStorage,
     realtime,
     emailQueue,

@@ -188,3 +188,64 @@ export const hapticSendPayloadSchema = z
   .strict();
 
 export type HapticSendPayload = z.infer<typeof hapticSendPayloadSchema>;
+
+const chatBodyText = z.string().trim().min(1).max(4000);
+
+/** REST body for sending a chat message. The recipient is derived from the linked home. */
+export const chatSendBodySchema = z
+  .object({
+    body: chatBodyText,
+    clientId: z.string().min(1).max(100).optional(),
+  })
+  .strict();
+export type ChatSendBody = z.infer<typeof chatSendBodySchema>;
+
+/** REST body for editing one of the caller's own messages. */
+export const chatEditBodySchema = z.object({ body: chatBodyText }).strict();
+export type ChatEditBody = z.infer<typeof chatEditBodySchema>;
+
+/** REST body for marking partner messages read, optionally up to a message. */
+export const chatReadBodySchema = z
+  .object({ upToMessageId: z.string().uuid().optional() })
+  .strict();
+export type ChatReadBody = z.infer<typeof chatReadBodySchema>;
+
+export const chatHistoryQuerySchema = z
+  .object({
+    before: z.string().uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .strict();
+export type ChatHistoryQuery = z.infer<typeof chatHistoryQuerySchema>;
+
+export const chatMessageParamsSchema = z.object({
+  messageId: z.string().uuid(),
+});
+export type ChatMessageParams = z.infer<typeof chatMessageParamsSchema>;
+
+/** Socket payload for `chat:send`. */
+export const chatSendPayloadSchema = z.object({
+  body: z.string().min(1).max(4000),
+  clientId: z.string().min(1).max(100).optional(),
+});
+
+/** Socket payload for `chat:mark-read`. */
+export const chatMarkReadPayloadSchema = z.object({
+  upToMessageId: z.string().uuid().optional(),
+});
+
+/** Socket payload for `chat:edit`. */
+export const chatEditPayloadSchema = z.object({
+  messageId: z.string().uuid(),
+  body: z.string().min(1).max(4000),
+});
+
+/** Socket payload for `chat:delete`. */
+export const chatDeletePayloadSchema = z.object({
+  messageId: z.string().uuid(),
+});
+
+/** Socket payload for `chat:typing`. Ephemeral — forwarded, never stored. */
+export const chatTypingPayloadSchema = z.object({
+  isTyping: z.boolean(),
+});

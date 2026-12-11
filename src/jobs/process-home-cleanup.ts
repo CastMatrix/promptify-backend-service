@@ -2,6 +2,7 @@ import type { Logger } from 'pino';
 import type { ObjectStorage } from '@/shared/application/interfaces/object-storage';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
+import type { ChatRepository } from '@/modules/couples/domain/repositories/chat-repository';
 import type { VinylRepository } from '@/modules/vinyl/domain/repositories/vinyl-repository';
 
 export interface HomeCleanupJobData {
@@ -13,6 +14,7 @@ export interface HomeCleanupJobData {
 export interface HomeCleanupDeps {
   couples: CoupleRepository;
   locations: LocationRepository;
+  chats: ChatRepository;
   vinyl: VinylRepository;
   storage: ObjectStorage | null;
 }
@@ -62,6 +64,7 @@ export async function processHomeCleanup(
     await deps.vinyl.deleteRecord(record.id);
   }
   await deps.locations.deleteByHomeId(homeId);
+  await deps.chats.deleteByHomeId(homeId);
   await deps.couples.deleteMemoriesByHomeId(homeId);
   await deps.couples.deleteQuestionsByHomeId(homeId);
   await deps.couples.deleteMilestonesByHomeId(homeId);

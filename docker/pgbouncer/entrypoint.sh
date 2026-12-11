@@ -33,4 +33,9 @@ pidfile = /tmp/pgbouncer.pid
 syslog = 0
 EOF
 
+# One PgBouncer per container. Clear a stale pidfile left by an unclean
+# stop (e.g. Docker Desktop shutdown), otherwise startup fails with
+# "FATAL pidfile exists, another instance running?".
+rm -f /tmp/pgbouncer.pid
+
 exec pgbouncer /tmp/pgbouncer.ini

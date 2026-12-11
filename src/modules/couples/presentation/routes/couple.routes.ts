@@ -3,8 +3,14 @@ import type { RequestHandler } from 'express';
 import { asyncHandler } from '@/shared/presentation/middleware/async-handler';
 import { validate } from '@/shared/presentation/middleware/validate';
 import type { CoupleController } from '@/modules/couples/presentation/controllers/couple.controller';
+import type { ChatController } from '@/modules/couples/presentation/controllers/chat.controller';
 import {
   answerBodySchema,
+  chatEditBodySchema,
+  chatHistoryQuerySchema,
+  chatMessageParamsSchema,
+  chatReadBodySchema,
+  chatSendBodySchema,
   createMemoryBodySchema,
   distanceBodySchema,
   joinHomeBodySchema,
@@ -19,6 +25,7 @@ import {
 
 export function createCoupleRouter(input: {
   controller: CoupleController;
+  chatController: ChatController;
   authenticate: RequestHandler;
   joinLimiter: RequestHandler;
 }): Router {
@@ -83,6 +90,32 @@ export function createCoupleRouter(input: {
     '/current/milestones',
     validate({ body: milestoneBodySchema }),
     asyncHandler(input.controller.createMilestone),
+  );
+  router.get('/current/chat', asyncHandler(input.chatController.summary));
+  router.get(
+    '/current/chat/messages',
+    validate({ query: chatHistoryQuerySchema }),
+    asyncHandler(input.chatController.history),
+  );
+  router.post(
+    '/current/chat/messages',
+    validate({ body: chatSendBodySchema }),
+    asyncHandler(input.chatController.send),
+  );
+  router.post(
+    '/current/chat/read',
+    validate({ body: chatReadBodySchema }),
+    asyncHandler(input.chatController.markRead),
+  );
+  router.patch(
+    '/current/chat/messages/:messageId',
+    validate({ params: chatMessageParamsSchema, body: chatEditBodySchema }),
+    asyncHandler(input.chatController.edit),
+  );
+  router.delete(
+    '/current/chat/messages/:messageId',
+    validate({ params: chatMessageParamsSchema }),
+    asyncHandler(input.chatController.remove),
   );
   return router;
 }

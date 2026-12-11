@@ -194,6 +194,11 @@ function makeCleanupDeps(options: {
         calls.push('locations');
       },
     } as unknown as HomeCleanupDeps['locations'],
+    chats: {
+      deleteByHomeId: async () => {
+        calls.push('chat');
+      },
+    } as unknown as HomeCleanupDeps['chats'],
     vinyl: {
       listRecordsByHomeId: async () => options.records,
       listTracks: async (recordId: string) =>
@@ -256,6 +261,7 @@ describe('processHomeCleanup', () => {
     expect(rig.deletedRecords).toEqual(['rec-1', 'rec-2']);
     expect(rig.calls).toContain('session');
     expect(rig.calls).toContain('locations');
+    expect(rig.calls).toContain('chat');
     expect(rig.calls).toContain('memories');
     expect(rig.calls).toContain('questions');
     expect(rig.calls).toContain('milestones');

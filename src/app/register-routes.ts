@@ -78,6 +78,7 @@ export function registerRoutes(container: AppContainer): Router {
     '/couples',
     createCoupleRouter({
       controller: container.coupleController,
+      chatController: container.chatController,
       authenticate,
       joinLimiter: createJoinHomeRateLimiter(
         container.redis,

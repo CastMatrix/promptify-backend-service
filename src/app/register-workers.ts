@@ -17,6 +17,7 @@ import { EMAIL_NOTIFICATIONS_QUEUE } from '@/queues/email-notifications.queue';
 import { HOME_CLEANUP_QUEUE } from '@/queues/home-cleanup.queue';
 import { SequelizeCoupleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-couple.repository';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
+import { SequelizeChatRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-chat.repository';
 import { SequelizeVinylRepository } from '@/modules/vinyl/infrastructure/persistence/repositories/sequelize-vinyl.repository';
 
 export interface RunningWorkers {
@@ -79,6 +80,7 @@ export function startWorkers(
     const cleanupDeps: HomeCleanupDeps = {
       couples: new SequelizeCoupleRepository(deps.sequelize),
       locations: new SequelizeLocationRepository(deps.sequelize),
+      chats: new SequelizeChatRepository(deps.sequelize),
       vinyl: new SequelizeVinylRepository(deps.sequelize),
       storage: deps.storage,
     };

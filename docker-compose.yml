@@ -6,17 +6,16 @@ services:
     env_file:
       - .env
     environment:
-      # Host DATABASE_URL and REDIS_URL use localhost. Inside Compose, override them
-      # with the service hostnames. Credentials still come from .env.
+      # The API database is the host Postgres `promptify` database on
+      # localhost:5432. Inside Compose it is reached via
+      # host.docker.internal; credentials still come from .env.
       TZ: UTC
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${PGBOUNCER_HOST}:${PGBOUNCER_LISTEN_PORT}/${POSTGRES_DB}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@host.docker.internal:5432/${POSTGRES_DB}
       REDIS_URL: redis://${REDIS_HOST}:${REDIS_PORT}
     volumes:
       # Vinyl media when STORAGE_DRIVER=local. Production uses S3.
       - media_data:/app/storage
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
@@ -32,48 +31,6 @@ services:
       retries: 3
       start_period: 20s
 
-  postgres:
-    image: ${POSTGRES_IMAGE}
-    environment:
-      TZ: UTC
-      PGTZ: UTC
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - '${POSTGRES_PUBLISH_PORT}:${POSTGRES_INTERNAL_PORT}'
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  pgbouncer:
-    build: ./docker/pgbouncer
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_INTERNAL_PORT: ${POSTGRES_INTERNAL_PORT}
-      PGBOUNCER_LISTEN_PORT: ${PGBOUNCER_LISTEN_PORT}
-      PGBOUNCER_POOL_MODE: ${PGBOUNCER_POOL_MODE}
-      PGBOUNCER_MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN}
-      PGBOUNCER_DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE}
-      PGBOUNCER_MAX_PREPARED_STATEMENTS: ${PGBOUNCER_MAX_PREPARED_STATEMENTS}
-    ports:
-      - '${PGBOUNCER_PUBLISH_PORT}:${PGBOUNCER_LISTEN_PORT}'
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p ${PGBOUNCER_LISTEN_PORT} -d ${POSTGRES_DB}']
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   redis:
     image: ${REDIS_IMAGE}
     command: ['redis-server', '--appendonly', '${REDIS_APPENDONLY}', '--port', '${REDIS_PORT}']
@@ -88,6 +45,9 @@ services:
       retries: 10
 
 volumes:
+  # Dormant backup of the pre-cutover Docker database volume. The app's
+  # database now lives in the host Postgres (promptify @ localhost:5432);
+  # this volume is kept untouched until it is no longer needed.
   postgres_data:
   redis_data:
   media_data:
