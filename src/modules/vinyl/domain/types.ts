@@ -6,7 +6,8 @@ export type MediaPurpose =
   | 'cover-photo'
   | 'reveal-photo'
   | 'avatar-photo'
-  | 'snap-photo';
+  | 'snap-photo'
+  | 'voice-note';
 
 export const VINYL_SIDES: readonly VinylSide[] = ['A', 'B'];
 

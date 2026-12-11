@@ -46,7 +46,13 @@ export interface MemoryView {
   authorId: string;
   note: string | null;
   strokes: MemoryRecord['strokes'];
-  snap: { id: string; label: string; color: string; photoUrl: string | null } | null;
+  snap: {
+    id: string;
+    label: string;
+    color: string;
+    photoUrl: string | null;
+    voice: { url: string | null; durationMs: number; waveform: number[] } | null;
+  } | null;
   reaction: { emoji: string } | null;
 }
 
@@ -117,7 +123,24 @@ export async function presentMemory(
     memory.questionId !== null &&
     !revealedQuestionIds.has(memory.questionId);
   const preset = memory.snapId ? snapPreset(memory.snapId) : null;
-  let snap: MemoryView['snap'] = preset ? { ...preset, photoUrl: null } : null;
+  let voice: { url: string | null; durationMs: number; waveform: number[] } | null =
+    null;
+  if (memory.voiceMediaKey) {
+    let voiceUrl: string | null = null;
+    if (resolveMediaUrl) {
+      try {
+        voiceUrl = await resolveMediaUrl(memory.voiceMediaKey);
+      } catch {
+        voiceUrl = null;
+      }
+    }
+    voice = {
+      url: voiceUrl,
+      durationMs: memory.voiceDurationMs ?? 0,
+      waveform: memory.voiceWaveform ?? [],
+    };
+  }
+  let snap: MemoryView['snap'] = preset ? { ...preset, photoUrl: null, voice } : null;
   if (!preset && memory.mediaKey) {
     let photoUrl: string | null = null;
     if (resolveMediaUrl) {
@@ -127,7 +150,7 @@ export async function presentMemory(
         photoUrl = null;
       }
     }
-    snap = { id: 'photo', label: memory.title, color: '#000000', photoUrl };
+    snap = { id: 'photo', label: memory.title, color: '#000000', photoUrl, voice };
   }
   return {
     id: memory.id,

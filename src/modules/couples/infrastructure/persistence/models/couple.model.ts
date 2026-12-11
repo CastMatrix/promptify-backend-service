@@ -59,6 +59,9 @@ export interface MemoryRow {
   strokes: DoodleStroke[] | null;
   snapId: string | null;
   mediaKey: string | null;
+  voiceMediaKey: string | null;
+  voiceDurationMs: number | null;
+  voiceWaveform: number[] | null;
   questionId: string | null;
   reactionEmoji: string | null;
   createdAt: Date;
@@ -75,6 +78,9 @@ export class CoupleMemoryModel extends Model<MemoryRow, MemoryRow> implements Me
   declare strokes: DoodleStroke[] | null;
   declare snapId: string | null;
   declare mediaKey: string | null;
+  declare voiceMediaKey: string | null;
+  declare voiceDurationMs: number | null;
+  declare voiceWaveform: number[] | null;
   declare questionId: string | null;
   declare reactionEmoji: string | null;
   declare createdAt: Date;
@@ -235,6 +241,9 @@ export function initCoupleModels(sequelize: Sequelize): void {
       strokes: { type: DataTypes.JSONB, allowNull: true },
       snapId: { type: DataTypes.STRING(20), allowNull: true },
       mediaKey: { type: DataTypes.STRING(300), allowNull: true },
+      voiceMediaKey: { type: DataTypes.STRING(300), allowNull: true },
+      voiceDurationMs: { type: DataTypes.INTEGER, allowNull: true },
+      voiceWaveform: { type: DataTypes.JSONB, allowNull: true },
       questionId: { type: DataTypes.UUID, allowNull: true },
       reactionEmoji: { type: DataTypes.STRING(16), allowNull: true },
       createdAt: { type: DataTypes.DATE, allowNull: false },

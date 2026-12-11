@@ -89,7 +89,14 @@ export class CreateMemory {
       now?: Date;
     } & (
       | { kind: 'doodle'; strokes: DoodleStroke[]; note?: string }
-      | { kind: 'snap'; mediaKey: string; note?: string }
+      | {
+          kind: 'snap';
+          mediaKey: string;
+          note?: string;
+          voiceMediaKey?: string;
+          voiceDurationMs?: number;
+          voiceWaveform?: number[];
+        }
     ),
   ): Promise<MemoryView> {
     const now = input.now ?? new Date();
@@ -111,6 +118,14 @@ export class CreateMemory {
             homeId: home.id,
             purpose: 'snap-photo',
           });
+          if (input.voiceMediaKey) {
+            await verifyMedia({
+              storage,
+              key: input.voiceMediaKey,
+              homeId: home.id,
+              purpose: 'voice-note',
+            });
+          }
         }
         const draft = this.build(input, home.id, note, now);
         const otherId = partnerIdOf(home, input.userId);
@@ -164,7 +179,14 @@ export class CreateMemory {
 
   private build(
     input: { userId: string } & (
-      { kind: 'doodle'; strokes: DoodleStroke[] } | { kind: 'snap'; mediaKey: string }
+      | { kind: 'doodle'; strokes: DoodleStroke[] }
+      | {
+          kind: 'snap';
+          mediaKey: string;
+          voiceMediaKey?: string;
+          voiceDurationMs?: number;
+          voiceWaveform?: number[];
+        }
     ),
     homeId: string,
     note: string | null,
@@ -175,6 +197,9 @@ export class CreateMemory {
       homeId,
       authorId: input.userId,
       note,
+      voiceMediaKey: null,
+      voiceDurationMs: null,
+      voiceWaveform: null,
       questionId: null,
       reactionEmoji: null,
       createdAt: now,
@@ -200,6 +225,9 @@ export class CreateMemory {
       strokes: null,
       snapId: null,
       mediaKey: input.mediaKey,
+      voiceMediaKey: input.voiceMediaKey ?? null,
+      voiceDurationMs: input.voiceDurationMs ?? null,
+      voiceWaveform: input.voiceWaveform ?? null,
     };
   }
 }
@@ -214,6 +242,7 @@ export class CreateSnapUpload {
     userId: string;
     contentType: string;
     sizeBytes: number;
+    purpose?: 'snap-photo' | 'voice-note';
   }): Promise<UploadTicket> {
     const storage = this.dependencies.storage;
     if (!storage) {
@@ -223,7 +252,8 @@ export class CreateSnapUpload {
     if (!home) {
       throw new NotFoundError('Home not found');
     }
-    const rule = mediaRule('snap-photo');
+    const purpose = input.purpose ?? 'snap-photo';
+    const rule = mediaRule(purpose);
     const contentType = normalizeContentType(input.contentType);
     if (!rule.contentTypes.includes(contentType)) {
       throw new ValidationError('That file type is not supported', [
@@ -235,7 +265,7 @@ export class CreateSnapUpload {
         { path: 'body.sizeBytes', message: `Files can be up to ${rule.maxBytes} bytes` },
       ]);
     }
-    const key = newMediaKey(home.id, 'snap-photo', contentType);
+    const key = newMediaKey(home.id, purpose, contentType);
     const upload = await storage.createUploadUrl({
       key,
       contentType,

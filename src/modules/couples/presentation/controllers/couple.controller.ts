@@ -156,6 +156,15 @@ export class CoupleController {
             kind: 'snap',
             mediaKey: body.mediaKey,
             ...(body.note === undefined ? {} : { note: body.note }),
+            ...(body.voiceMediaKey === undefined
+              ? {}
+              : { voiceMediaKey: body.voiceMediaKey }),
+            ...(body.voiceDurationMs === undefined
+              ? {}
+              : { voiceDurationMs: body.voiceDurationMs }),
+            ...(body.voiceWaveform === undefined
+              ? {}
+              : { voiceWaveform: body.voiceWaveform }),
           },
     );
     sendSuccess(res, { status: 201, message: 'Memory created successfully', data: memory });
@@ -168,6 +177,7 @@ export class CoupleController {
       userId: auth.userId,
       contentType: body.contentType,
       sizeBytes: body.sizeBytes,
+      ...(body.purpose === undefined ? {} : { purpose: body.purpose }),
     });
     sendSuccess(res, { status: 201, message: 'Upload URL created successfully', data: upload });
   };

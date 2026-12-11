@@ -13,7 +13,7 @@ import {
   REACTION_EMOJI,
   isMoodPair,
 } from '@/modules/couples/domain/catalog';
-import { MAX_IMAGE_BYTES } from '@/modules/vinyl/domain/rules';
+import { MAX_AUDIO_BYTES } from '@/modules/vinyl/domain/rules';
 
 const strokeSchema = z
   .object({
@@ -51,16 +51,20 @@ const snapSchema = z
     kind: z.literal('snap'),
     mediaKey: z.string().trim().min(1).max(300),
     note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+    voiceMediaKey: z.string().trim().min(1).max(300).optional(),
+    voiceDurationMs: z.number().int().min(1).max(120_000).optional(),
+    voiceWaveform: z.array(z.number().min(0).max(1)).max(40).optional(),
   })
   .strict();
 
 export const createMemoryBodySchema = z.discriminatedUnion('kind', [doodleSchema, snapSchema]);
 
-/** The purpose is pinned server-side; the phone only declares the file it is about to upload. */
+/** The purpose is chosen from the snap pair server-side; the phone only declares the file it is about to upload. */
 export const snapUploadBodySchema = z
   .object({
     contentType: z.string().trim().min(3).max(100),
-    sizeBytes: z.number().int().min(1).max(MAX_IMAGE_BYTES),
+    sizeBytes: z.number().int().min(1).max(MAX_AUDIO_BYTES),
+    purpose: z.enum(['snap-photo', 'voice-note']).optional(),
   })
   .strict();
 

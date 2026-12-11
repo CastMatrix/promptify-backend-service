@@ -51,6 +51,12 @@ export interface MemoryRecord {
   snapId: string | null;
   /** Signed object key of a real snap photo; null for preset snaps and other kinds. */
   mediaKey: string | null;
+  /** Signed object key of a voice note attached to a snap; null when none. */
+  voiceMediaKey: string | null;
+  /** Voice note length in milliseconds; null when no voice attached. */
+  voiceDurationMs: number | null;
+  /** Voice note waveform peaks (0..1), one per bar; null when no voice attached. */
+  voiceWaveform: number[] | null;
   questionId: string | null;
   reactionEmoji: string | null;
   createdAt: Date;

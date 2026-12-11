@@ -40,7 +40,7 @@ export interface MediaRule {
 }
 
 export function mediaRule(purpose: MediaPurpose): MediaRule {
-  if (purpose === 'track-audio') {
+  if (purpose === 'track-audio' || purpose === 'voice-note') {
     return { contentTypes: AUDIO_CONTENT_TYPES, maxBytes: MAX_AUDIO_BYTES };
   }
   return { contentTypes: IMAGE_CONTENT_TYPES, maxBytes: MAX_IMAGE_BYTES };

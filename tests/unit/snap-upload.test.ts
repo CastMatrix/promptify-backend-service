@@ -87,4 +87,32 @@ describe('CreateSnapUpload', () => {
       upload.execute({ userId: USER_A, contentType: 'image/jpeg', sizeBytes: 10 }),
     ).rejects.toThrow('unavailable');
   });
+
+  it('issues a voice-note ticket scoped to the caller home for audio files', async () => {
+    const { upload, calls } = makeUpload({ home: { id: HOME_ID }, storage: null });
+    const ticket = await upload.execute({
+      userId: USER_A,
+      contentType: 'audio/mp4',
+      sizeBytes: 4096,
+      purpose: 'voice-note',
+    });
+    expect(ticket.key).toMatch(
+      new RegExp(`^vinyl/${HOME_ID}/voice-note/[0-9a-f-]{36}\\.m4a$`),
+    );
+    expect(calls).toEqual([
+      expect.objectContaining({ key: ticket.key, contentType: 'audio/mp4', sizeBytes: 4096 }),
+    ]);
+  });
+
+  it('rejects images on the voice-note purpose', async () => {
+    const { upload } = makeUpload({ home: { id: HOME_ID }, storage: null });
+    await expect(
+      upload.execute({
+        userId: USER_A,
+        contentType: 'image/jpeg',
+        sizeBytes: 10,
+        purpose: 'voice-note',
+      }),
+    ).rejects.toThrow('not supported');
+  });
 });

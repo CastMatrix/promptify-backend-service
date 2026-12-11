@@ -70,7 +70,11 @@ function makeCreateMemory(options: { home: HomeRecord; partnerOnline: boolean })
         throw new Error('unused');
       },
       createDownloadUrl: async (key: string) => `https://storage.test/${key}`,
-      stat: async (key: string) => ({ key, sizeBytes: 1234, contentType: 'image/jpeg' }),
+      stat: async (key: string) => ({
+        key,
+        sizeBytes: 1234,
+        contentType: key.includes('/voice-note/') ? 'audio/mp4' : 'image/jpeg',
+      }),
       delete: async () => undefined,
     } as unknown as ObjectStorage,
     resolveMediaUrl: async (key: string) => `https://storage.test/${key}`,
@@ -167,6 +171,48 @@ describe('CreateMemory doodle partner updates', () => {
     ).rejects.toThrow();
     expect(sent).toHaveLength(0);
     expect(notifications).toHaveLength(0);
+  });
+
+  it('attaches a voice note to a snap and signs its URL', async () => {
+    const { createMemory } = makeCreateMemory({
+      home: makeHome(),
+      partnerOnline: true,
+    });
+    const mediaKey = `vinyl/${HOME_ID}/snap-photo/44444444-4444-4444-8444-444444444444.jpg`;
+    const voiceMediaKey = `vinyl/${HOME_ID}/voice-note/66666666-6666-4666-8666-666666666666.m4a`;
+    const view = await createMemory.execute({
+      userId: USER_A,
+      kind: 'snap',
+      mediaKey,
+      voiceMediaKey,
+      voiceDurationMs: 7000,
+      voiceWaveform: [0.2, 0.8, 0.5],
+      now: NOW,
+    });
+    expect(view.snap?.photoUrl).toBe(`https://storage.test/${mediaKey}`);
+    expect(view.snap?.voice).toEqual({
+      url: `https://storage.test/${voiceMediaKey}`,
+      durationMs: 7000,
+      waveform: [0.2, 0.8, 0.5],
+    });
+  });
+
+  it('rejects a voice key scoped to another home', async () => {
+    const { createMemory } = makeCreateMemory({
+      home: makeHome(),
+      partnerOnline: true,
+    });
+    await expect(
+      createMemory.execute({
+        userId: USER_A,
+        kind: 'snap',
+        mediaKey: `vinyl/${HOME_ID}/snap-photo/44444444-4444-4444-8444-444444444444.jpg`,
+        voiceMediaKey:
+          'vinyl/55555555-5555-4555-8555-555555555555/voice-note/66666666-6666-4666-8666-666666666666.m4a',
+        voiceDurationMs: 7000,
+        now: NOW,
+      }),
+    ).rejects.toThrow();
   });
 
   it('stays quiet while the home is still pending', async () => {
