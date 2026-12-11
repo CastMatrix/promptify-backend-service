@@ -14,6 +14,7 @@ import type {
 } from '@/modules/couples/application/use-cases/home-lifecycle';
 import type {
   CreateMemory,
+  CreateSnapUpload,
   ListMemories,
   ReactToMemory,
 } from '@/modules/couples/application/use-cases/memories';
@@ -40,6 +41,7 @@ import type {
   MilestoneBody,
   MoodBody,
   ReactionBody,
+  SnapUploadBody,
 } from '@/modules/couples/presentation/validators/couple.validators';
 
 export class CoupleController {
@@ -54,6 +56,7 @@ export class CoupleController {
       updateMood: UpdateMood;
       listMemories: ListMemories;
       createMemory: CreateMemory;
+      createSnapUpload: CreateSnapUpload;
       reactToMemory: ReactToMemory;
       getDailyQuestion: GetDailyQuestion;
       answerDailyQuestion: AnswerDailyQuestion;
@@ -151,11 +154,22 @@ export class CoupleController {
         : {
             userId: auth.userId,
             kind: 'snap',
-            snapId: body.snapId,
+            mediaKey: body.mediaKey,
             ...(body.note === undefined ? {} : { note: body.note }),
           },
     );
     sendSuccess(res, { status: 201, message: 'Memory created successfully', data: memory });
+  };
+
+  createSnapUpload = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as SnapUploadBody;
+    const upload = await this.dependencies.createSnapUpload.execute({
+      userId: auth.userId,
+      contentType: body.contentType,
+      sizeBytes: body.sizeBytes,
+    });
+    sendSuccess(res, { status: 201, message: 'Upload URL created successfully', data: upload });
   };
 
   react = async (req: Request, res: Response): Promise<void> => {

@@ -1,7 +1,12 @@
 export type VinylSide = 'A' | 'B';
 export type RecordStatus = 'draft' | 'sent';
 export type PlaybackStatus = 'playing' | 'paused' | 'stopped';
-export type MediaPurpose = 'track-audio' | 'cover-photo' | 'reveal-photo' | 'avatar-photo';
+export type MediaPurpose =
+  | 'track-audio'
+  | 'cover-photo'
+  | 'reveal-photo'
+  | 'avatar-photo'
+  | 'snap-photo';
 
 export const VINYL_SIDES: readonly VinylSide[] = ['A', 'B'];
 

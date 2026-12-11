@@ -3,15 +3,38 @@ import { ConflictError, NotFoundError, ValidationError } from '@/shared/errors/a
 import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import { toPaginationMeta, type Paginated } from '@/shared/application/services/pagination';
 import type { UserRepository } from '@/modules/users/domain/repositories/user-repository';
-import { snapPreset } from '@/modules/couples/domain/catalog';
+import type { ObjectStorage } from '@/shared/application/interfaces/object-storage';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { DoodleStroke, MemoryKind, MemoryRecord } from '@/modules/couples/domain/types';
 import { partnerIdOf } from '@/modules/couples/domain/types';
 import { withActiveHome } from '@/modules/couples/application/question-flow';
-import { presentMemory, type MemoryView } from '@/modules/couples/application/views';
+import {
+  presentMemory,
+  type MediaUrlResolver,
+  type MemoryView,
+} from '@/modules/couples/application/views';
+import { notificationText } from '@/shared/i18n/notifications';
+import type {
+  PartnerNotifier,
+  PresenceReader,
+  RealtimePublisher,
+} from '@/modules/vinyl/application/ports';
+import { verifyMedia } from '@/modules/vinyl/application/access';
+import { newMediaKey } from '@/modules/vinyl/domain/media-key';
+import { mediaRule, normalizeContentType } from '@/modules/vinyl/domain/rules';
+import type { UploadTicket } from '@/modules/vinyl/application/use-cases/create-upload';
+
+export const MEMORY_CREATED_EVENT = 'memory:created';
+
+const SNAP_UPLOAD_URL_TTL_SECONDS = 15 * 60;
 
 export class ListMemories {
-  constructor(private readonly dependencies: { couples: CoupleRepository }) {}
+  constructor(
+    private readonly dependencies: {
+      couples: CoupleRepository;
+      resolveMediaUrl?: MediaUrlResolver;
+    },
+  ) {}
 
   async execute(input: {
     userId: string;
@@ -36,7 +59,11 @@ export class ListMemories {
       await this.dependencies.couples.answeredQuestionIds(input.userId, questionIds),
     );
     return {
-      items: page.items.map((memory) => presentMemory(memory, input.userId, revealed)),
+      items: await Promise.all(
+        page.items.map((memory) =>
+          presentMemory(memory, input.userId, revealed, this.dependencies.resolveMediaUrl),
+        ),
+      ),
       pagination: toPaginationMeta(input.page, input.limit, page.total),
     };
   }
@@ -48,6 +75,11 @@ export class CreateMemory {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       users: UserRepository;
+      publisher: RealtimePublisher;
+      presence: PresenceReader;
+      notifier: PartnerNotifier;
+      storage: ObjectStorage | null;
+      resolveMediaUrl?: MediaUrlResolver;
     },
   ) {}
 
@@ -57,34 +89,82 @@ export class CreateMemory {
       now?: Date;
     } & (
       | { kind: 'doodle'; strokes: DoodleStroke[]; note?: string }
-      | { kind: 'snap'; snapId: string; note?: string }
+      | { kind: 'snap'; mediaKey: string; note?: string }
     ),
   ): Promise<MemoryView> {
     const now = input.now ?? new Date();
+    let partnerId: string | null = null;
     const memory = await withActiveHome(
       this.dependencies.unitOfWork,
       this.dependencies.couples,
       input.userId,
       async (home, ctx) => {
         const note = input.note && input.note.length > 0 ? input.note : null;
-        const draft = this.build(input, home.id, note, now);
-        if (input.kind === 'doodle') {
-          const otherId = partnerIdOf(home, input.userId);
-          if (home.status === 'linked' && otherId) {
-            const partner = await this.dependencies.users.findById(otherId);
-            draft.title = partner ? `Doodle for ${partner.displayName}` : 'Doodle';
+        if (input.kind === 'snap') {
+          const storage = this.dependencies.storage;
+          if (!storage) {
+            throw new ValidationError('Photo uploads are unavailable right now');
           }
+          await verifyMedia({
+            storage,
+            key: input.mediaKey,
+            homeId: home.id,
+            purpose: 'snap-photo',
+          });
+        }
+        const draft = this.build(input, home.id, note, now);
+        const otherId = partnerIdOf(home, input.userId);
+        if (home.status === 'linked' && otherId) {
+          partnerId = otherId;
+          const partner = await this.dependencies.users.findById(otherId);
+          const label = input.kind === 'snap' ? 'Snap' : 'Doodle';
+          draft.title = partner ? `${label} for ${partner.displayName}` : label;
         }
         await this.dependencies.couples.insertMemory(draft, ctx);
         return draft;
       },
     );
-    return presentMemory(memory, input.userId, new Set());
+    if (partnerId) {
+      await this.notifyPartner(memory, input.userId, partnerId);
+    }
+    return presentMemory(
+      memory,
+      input.userId,
+      new Set(),
+      this.dependencies.resolveMediaUrl,
+    );
+  }
+
+  private async notifyPartner(
+    memory: MemoryRecord,
+    userId: string,
+    partnerId: string,
+  ): Promise<void> {
+    if (await this.dependencies.presence.isOnline(partnerId)) {
+      this.dependencies.publisher.toUser(partnerId, MEMORY_CREATED_EVENT, {
+        memoryId: memory.id,
+        kind: memory.kind,
+        fromUserId: userId,
+      });
+      return;
+    }
+    const sender = await this.dependencies.users.findById(userId);
+    const partner = await this.dependencies.users.findById(partnerId);
+    const locale = partner?.locale;
+    const senderName = sender?.displayName ?? notificationText(locale, 'fallback.partnerName');
+    const isSnap = memory.kind === 'snap';
+    await this.dependencies.notifier.notify(partnerId, {
+      title: notificationText(locale, isSnap ? 'snap.received.title' : 'doodle.received.title', {
+        name: senderName,
+      }),
+      body: notificationText(locale, isSnap ? 'snap.received.body' : 'doodle.received.body'),
+      data: { route: 'Today' },
+    });
   }
 
   private build(
     input: { userId: string } & (
-      { kind: 'doodle'; strokes: DoodleStroke[] } | { kind: 'snap'; snapId: string }
+      { kind: 'doodle'; strokes: DoodleStroke[] } | { kind: 'snap'; mediaKey: string }
     ),
     homeId: string,
     note: string | null,
@@ -110,25 +190,75 @@ export class CreateMemory {
           color: stroke.color.toUpperCase(),
         })),
         snapId: null,
+        mediaKey: null,
       };
-    }
-    const preset = snapPreset(input.snapId);
-    if (!preset) {
-      throw new ValidationError('Snap preset is not supported');
     }
     return {
       ...base,
       kind: 'snap',
-      title: preset.label,
+      title: 'Snap',
       strokes: null,
-      snapId: preset.id,
+      snapId: null,
+      mediaKey: input.mediaKey,
+    };
+  }
+}
+
+/** Issues a signed PUT URL for a snap photo, scoped to the caller's home like vinyl uploads. */
+export class CreateSnapUpload {
+  constructor(
+    private readonly dependencies: { couples: CoupleRepository; storage: ObjectStorage | null },
+  ) {}
+
+  async execute(input: {
+    userId: string;
+    contentType: string;
+    sizeBytes: number;
+  }): Promise<UploadTicket> {
+    const storage = this.dependencies.storage;
+    if (!storage) {
+      throw new ValidationError('Photo uploads are unavailable right now');
+    }
+    const home = await this.dependencies.couples.findActiveForUser(input.userId);
+    if (!home) {
+      throw new NotFoundError('Home not found');
+    }
+    const rule = mediaRule('snap-photo');
+    const contentType = normalizeContentType(input.contentType);
+    if (!rule.contentTypes.includes(contentType)) {
+      throw new ValidationError('That file type is not supported', [
+        { path: 'body.contentType', message: `Use one of ${rule.contentTypes.join(', ')}` },
+      ]);
+    }
+    if (input.sizeBytes > rule.maxBytes) {
+      throw new ValidationError('That file is too large', [
+        { path: 'body.sizeBytes', message: `Files can be up to ${rule.maxBytes} bytes` },
+      ]);
+    }
+    const key = newMediaKey(home.id, 'snap-photo', contentType);
+    const upload = await storage.createUploadUrl({
+      key,
+      contentType,
+      sizeBytes: input.sizeBytes,
+      expiresInSeconds: SNAP_UPLOAD_URL_TTL_SECONDS,
+    });
+    return {
+      key,
+      uploadUrl: upload.url,
+      method: upload.method,
+      headers: upload.headers,
+      expiresAt: upload.expiresAt.toISOString(),
     };
   }
 }
 
 export class ReactToMemory {
   constructor(
-    private readonly dependencies: { unitOfWork: UnitOfWork; couples: CoupleRepository },
+    private readonly dependencies: {
+      unitOfWork: UnitOfWork;
+      couples: CoupleRepository;
+      resolveMediaUrl?: MediaUrlResolver;
+    },
   ) {}
 
   async execute(input: {
@@ -161,6 +291,6 @@ export class ReactToMemory {
         : new Set(
             await this.dependencies.couples.answeredQuestionIds(input.userId, [memory.questionId]),
           );
-    return presentMemory(memory, input.userId, revealed);
+    return presentMemory(memory, input.userId, revealed, this.dependencies.resolveMediaUrl);
   }
 }

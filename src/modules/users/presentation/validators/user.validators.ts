@@ -9,7 +9,7 @@ export const userIdParamsSchema = z
 export const updateUserBodySchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    locale: z.enum(['en', 'ta', 'hi']).optional(),
+    locale: z.enum(['en', 'ta', 'hi', 'es', 'ml', 'kn', 'te', 'zh', 'ja']).optional(),
     avatarKey: z.string().trim().min(1).max(300).nullable().optional(),
   })
   .strict()

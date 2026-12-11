@@ -62,6 +62,7 @@ import {
 } from '@/modules/couples/application/use-cases/home-lifecycle';
 import {
   CreateMemory,
+  CreateSnapUpload,
   ListMemories,
   ReactToMemory,
 } from '@/modules/couples/application/use-cases/memories';
@@ -406,10 +407,31 @@ export async function createContainer(
     }),
     touchPresence: new TouchPresence({ unitOfWork, couples, users: userRepository }),
     updateDistance: new UpdateDistance({ unitOfWork, couples }),
-    updateMood: new UpdateMood({ unitOfWork, couples, users: userRepository }),
-    listMemories: new ListMemories({ couples }),
-    createMemory: new CreateMemory({ unitOfWork, couples, users: userRepository }),
-    reactToMemory: new ReactToMemory({ unitOfWork, couples }),
+    updateMood: new UpdateMood({
+      unitOfWork,
+      couples,
+      users: userRepository,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+    }),
+    listMemories: new ListMemories({ couples, resolveMediaUrl: resolveAvatarUrl }),
+    createMemory: new CreateMemory({
+      unitOfWork,
+      couples,
+      users: userRepository,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+      storage: objectStorage,
+      resolveMediaUrl: resolveAvatarUrl,
+    }),
+    createSnapUpload: new CreateSnapUpload({ couples, storage: objectStorage }),
+    reactToMemory: new ReactToMemory({
+      unitOfWork,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    }),
     getDailyQuestion: new GetDailyQuestion({ unitOfWork, couples }),
     answerDailyQuestion: new AnswerDailyQuestion({ unitOfWork, couples }),
     upsertMeetup: new UpsertMeetup({ unitOfWork, couples }),

@@ -21,6 +21,7 @@ import {
   milestoneBodySchema,
   moodBodySchema,
   reactionBodySchema,
+  snapUploadBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
 
 export function createCoupleRouter(input: {
@@ -68,6 +69,11 @@ export function createCoupleRouter(input: {
     '/current/memories',
     validate({ body: createMemoryBodySchema }),
     asyncHandler(input.controller.createMemory),
+  );
+  router.post(
+    '/current/media/upload-ticket',
+    validate({ body: snapUploadBodySchema }),
+    asyncHandler(input.controller.createSnapUpload),
   );
   router.post(
     '/current/memories/:memoryId/reaction',

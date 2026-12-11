@@ -13,6 +13,7 @@ import {
   REACTION_EMOJI,
   isMoodPair,
 } from '@/modules/couples/domain/catalog';
+import { MAX_IMAGE_BYTES } from '@/modules/vinyl/domain/rules';
 
 const strokeSchema = z
   .object({
@@ -48,12 +49,20 @@ const doodleSchema = z
 const snapSchema = z
   .object({
     kind: z.literal('snap'),
-    snapId: z.enum(['window', 'coffee', 'dusk']),
+    mediaKey: z.string().trim().min(1).max(300),
     note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
   })
   .strict();
 
 export const createMemoryBodySchema = z.discriminatedUnion('kind', [doodleSchema, snapSchema]);
+
+/** The purpose is pinned server-side; the phone only declares the file it is about to upload. */
+export const snapUploadBodySchema = z
+  .object({
+    contentType: z.string().trim().min(3).max(100),
+    sizeBytes: z.number().int().min(1).max(MAX_IMAGE_BYTES),
+  })
+  .strict();
 
 export const joinHomeBodySchema = z
   .object({
@@ -159,6 +168,7 @@ export const locationUpdatePayloadSchema = z.object({
 });
 
 export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
+export type SnapUploadBody = z.infer<typeof snapUploadBodySchema>;
 export type JoinHomeBody = z.infer<typeof joinHomeBodySchema>;
 export type DistanceBody = z.infer<typeof distanceBodySchema>;
 export type MoodBody = z.infer<typeof moodBodySchema>;

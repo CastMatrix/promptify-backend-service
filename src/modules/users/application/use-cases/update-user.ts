@@ -28,7 +28,7 @@ export class UpdateUser {
     permissions: ReadonlySet<string>;
     userId: string;
     name?: string;
-    /** Language preference ('en' | 'ta' | 'hi'); undefined leaves it unchanged. */
+    /** Language preference (a supported locale code); undefined leaves it unchanged. */
     locale?: string;
     /** Undefined leaves the photo unchanged; null removes it. */
     avatarKey?: string | null;

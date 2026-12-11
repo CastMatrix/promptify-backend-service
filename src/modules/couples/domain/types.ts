@@ -49,6 +49,8 @@ export interface MemoryRecord {
   note: string | null;
   strokes: DoodleStroke[] | null;
   snapId: string | null;
+  /** Signed object key of a real snap photo; null for preset snaps and other kinds. */
+  mediaKey: string | null;
   questionId: string | null;
   reactionEmoji: string | null;
   createdAt: Date;

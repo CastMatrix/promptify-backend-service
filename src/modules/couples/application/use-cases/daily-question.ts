@@ -75,6 +75,7 @@ export class AnswerDailyQuestion {
               note: input.answer,
               strokes: null,
               snapId: null,
+              mediaKey: null,
               questionId: current.question.id,
               reactionEmoji: null,
               createdAt: now,

@@ -269,12 +269,25 @@ export class UpdateDistance {
   }
 }
 
+export const MOOD_UPDATED_EVENT = 'mood:updated';
+
+/** Server mood labels -> notification translation keys. */
+const MOOD_LABEL_KEYS: Record<string, string> = {
+  'Miss u': 'missU',
+  Busy: 'busy',
+  Sleepy: 'sleepy',
+  Eating: 'eating',
+};
+
 export class UpdateMood {
   constructor(
     private readonly dependencies: {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       users: UserRepository;
+      publisher: RealtimePublisher;
+      presence: PresenceReader;
+      notifier: PartnerNotifier;
     },
   ) {}
 
@@ -314,6 +327,7 @@ export class UpdateMood {
           note,
           strokes: null,
           snapId: null,
+          mediaKey: null,
           questionId: null,
           reactionEmoji: null,
           createdAt: now,
@@ -323,6 +337,30 @@ export class UpdateMood {
       );
       return next;
     });
+    const partnerId = partnerIdOf(home, input.userId);
+    if (partnerId && home.status === 'linked') {
+      const mood = { emoji: input.emoji, label: input.label, note };
+      if (await this.dependencies.presence.isOnline(partnerId)) {
+        this.dependencies.publisher.toUser(partnerId, MOOD_UPDATED_EVENT, {
+          fromUserId: input.userId,
+          mood,
+        });
+      } else {
+        const sender = await this.dependencies.users.findById(input.userId);
+        const partner = await this.dependencies.users.findById(partnerId);
+        const locale = partner?.locale;
+        const senderName = sender?.displayName ?? notificationText(locale, 'fallback.partnerName');
+        const labelKey = MOOD_LABEL_KEYS[input.label] ?? 'missU';
+        await this.dependencies.notifier.notify(partnerId, {
+          title: notificationText(locale, 'mood.updated.title', { name: senderName }),
+          body: notificationText(locale, 'mood.updated.body', {
+            emoji: input.emoji,
+            label: notificationText(locale, `mood.label.${labelKey}`),
+          }),
+          data: { route: 'Today' },
+        });
+      }
+    }
     return presentHome(home, input.userId, this.dependencies.users, now);
   }
 }

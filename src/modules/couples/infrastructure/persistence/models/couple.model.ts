@@ -58,6 +58,7 @@ export interface MemoryRow {
   note: string | null;
   strokes: DoodleStroke[] | null;
   snapId: string | null;
+  mediaKey: string | null;
   questionId: string | null;
   reactionEmoji: string | null;
   createdAt: Date;
@@ -73,6 +74,7 @@ export class CoupleMemoryModel extends Model<MemoryRow, MemoryRow> implements Me
   declare note: string | null;
   declare strokes: DoodleStroke[] | null;
   declare snapId: string | null;
+  declare mediaKey: string | null;
   declare questionId: string | null;
   declare reactionEmoji: string | null;
   declare createdAt: Date;
@@ -232,6 +234,7 @@ export function initCoupleModels(sequelize: Sequelize): void {
       note: { type: DataTypes.STRING(500), allowNull: true },
       strokes: { type: DataTypes.JSONB, allowNull: true },
       snapId: { type: DataTypes.STRING(20), allowNull: true },
+      mediaKey: { type: DataTypes.STRING(300), allowNull: true },
       questionId: { type: DataTypes.UUID, allowNull: true },
       reactionEmoji: { type: DataTypes.STRING(16), allowNull: true },
       createdAt: { type: DataTypes.DATE, allowNull: false },

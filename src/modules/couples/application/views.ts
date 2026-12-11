@@ -21,6 +21,9 @@ export interface MemberView {
 
 export type AvatarUrlResolver = (avatarKey: string) => Promise<string | null>;
 
+/** Resolves a stored media key to a short-lived signed download URL. */
+export type MediaUrlResolver = (mediaKey: string) => Promise<string | null>;
+
 export interface HomeView {
   id: string;
   status: HomeRecord['status'];
@@ -43,7 +46,7 @@ export interface MemoryView {
   authorId: string;
   note: string | null;
   strokes: MemoryRecord['strokes'];
-  snap: { id: string; label: string; color: string } | null;
+  snap: { id: string; label: string; color: string; photoUrl: string | null } | null;
   reaction: { emoji: string } | null;
 }
 
@@ -102,17 +105,30 @@ export async function presentHome(
   };
 }
 
-export function presentMemory(
+export async function presentMemory(
   memory: MemoryRecord,
   viewerId: string,
   revealedQuestionIds: ReadonlySet<string>,
-): MemoryView {
+  resolveMediaUrl?: MediaUrlResolver,
+): Promise<MemoryView> {
   const concealed =
     memory.kind === 'qa' &&
     memory.authorId !== viewerId &&
     memory.questionId !== null &&
     !revealedQuestionIds.has(memory.questionId);
-  const snap = memory.snapId ? snapPreset(memory.snapId) : null;
+  const preset = memory.snapId ? snapPreset(memory.snapId) : null;
+  let snap: MemoryView['snap'] = preset ? { ...preset, photoUrl: null } : null;
+  if (!preset && memory.mediaKey) {
+    let photoUrl: string | null = null;
+    if (resolveMediaUrl) {
+      try {
+        photoUrl = await resolveMediaUrl(memory.mediaKey);
+      } catch {
+        photoUrl = null;
+      }
+    }
+    snap = { id: 'photo', label: memory.title, color: '#000000', photoUrl };
+  }
   return {
     id: memory.id,
     kind: memory.kind,
