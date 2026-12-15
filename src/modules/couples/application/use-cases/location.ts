@@ -27,6 +27,7 @@ export interface DistanceView {
   partnerSharing: boolean;
   distanceKm: number | null;
   partnerCity: string | null;
+  ownCity: string | null;
   lastUpdatedAt: string | null;
   isPartnerOnline: boolean;
   serverTime: number;
@@ -86,6 +87,7 @@ export class LocationViews {
           distanceKm:
             mine && partner ? distanceKmBetween(mine, partner) : null,
           partnerCity: partner?.cityName ?? null,
+          ownCity: mine?.cityName ?? null,
           lastUpdatedAt: partner ? partner.updatedAt.toISOString() : null,
           isPartnerOnline: partnerId ? await presence.isOnline(partnerId) : false,
           serverTime: now.getTime(),
@@ -102,6 +104,7 @@ export class LocationViews {
       partnerSharing: false,
       distanceKm: null,
       partnerCity: null,
+      ownCity: null,
       lastUpdatedAt: null,
       isPartnerOnline: false,
       serverTime: now.getTime(),

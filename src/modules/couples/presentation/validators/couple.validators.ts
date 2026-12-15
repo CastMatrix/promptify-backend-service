@@ -171,6 +171,17 @@ export const locationUpdatePayloadSchema = z.object({
   timestamp: z.string().optional(),
 });
 
+const batteryFields = {
+  level: z.number().int().min(0).max(100),
+  isCharging: z.boolean(),
+};
+
+/** REST body for reporting the caller's own battery level. */
+export const batteryBodySchema = z.object(batteryFields).strict();
+
+/** Socket payload for `battery:update`. */
+export const batteryUpdatePayloadSchema = z.object(batteryFields);
+
 export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
 export type SnapUploadBody = z.infer<typeof snapUploadBodySchema>;
 export type JoinHomeBody = z.infer<typeof joinHomeBodySchema>;

@@ -15,6 +15,7 @@ import {
   distanceBodySchema,
   joinHomeBodySchema,
   listMemoriesQuerySchema,
+  batteryBodySchema,
   locationBodySchema,
   meetupBodySchema,
   memoryParamsSchema,
@@ -60,6 +61,13 @@ export function createCoupleRouter(input: {
   );
   router.delete('/current/location', asyncHandler(input.controller.stopLocationSharing));
   router.get('/current/partner-weather', asyncHandler(input.controller.partnerWeather));
+  router.get('/current/my-weather', asyncHandler(input.controller.myWeather));
+  router.get('/current/battery', asyncHandler(input.controller.batteryView));
+  router.put(
+    '/current/battery',
+    validate({ body: batteryBodySchema }),
+    asyncHandler(input.controller.reportBattery),
+  );
   router.get(
     '/current/memories',
     validate({ query: listMemoriesQuerySchema }),

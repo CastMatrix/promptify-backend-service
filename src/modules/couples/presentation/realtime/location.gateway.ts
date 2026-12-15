@@ -43,12 +43,23 @@ export class LocationGateway {
       handler,
       async payload => {
         const parsed = locationUpdatePayloadSchema.parse(payload);
-        return this.dependencies.updateLocation.execute({
+        const result = await this.dependencies.updateLocation.execute({
           userId,
           latitude: parsed.latitude,
           longitude: parsed.longitude,
           accuracyMeters: parsed.accuracy ?? null,
         });
+        if (!result.stored) {
+          handler.logger.warn(
+            {
+              userId,
+              reason: result.reason,
+              accuracyMeters: parsed.accuracy ?? null,
+            },
+            'location fix not stored',
+          );
+        }
+        return result;
       },
     );
 

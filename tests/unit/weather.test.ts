@@ -383,4 +383,56 @@ describe('GetPartnerWeather', () => {
     expect(second).toEqual(first);
     expect(calls).toBe(1);
   });
+
+  it("resolves the caller's own sky with subject 'mine'", async () => {
+    const ownFix: UserLocationRecord = {
+      ...partnerFix,
+      userId: USER_A,
+      latitude: 12.9716,
+      longitude: 77.5946,
+      cityName: 'Bengaluru',
+    };
+    const locations = fakeLocations([ownFix]);
+    const views = new LocationViews({
+      locations,
+      couples: fakeCouples(),
+      presence: { isOnline: async () => true },
+    });
+    const useCase = new GetPartnerWeather({
+      locations,
+      views,
+      provider: {
+        fetchCurrent: async () => reading({ phenomenon: 'clear', temperatureC: 30 }),
+      },
+      source: 'demo',
+    });
+
+    // Partner subject sees no fix (only mine is stored)...
+    const partnerView = await useCase.execute({ userId: USER_A, now: NOW });
+    expect(partnerView.available).toBe(false);
+    // ...while my own subject resolves my sky.
+    const ownView = await useCase.execute({ userId: USER_A, now: NOW, subject: 'mine' });
+    expect(ownView.available).toBe(true);
+    expect(ownView.condition).toBe('clear-day');
+    expect(ownView.temperatureC).toBe(30);
+  });
+
+  it("is unavailable for subject 'mine' when the caller has no shared fix", async () => {
+    const locations = fakeLocations([partnerFix]);
+    const views = new LocationViews({
+      locations,
+      couples: fakeCouples(),
+      presence: { isOnline: async () => true },
+    });
+    const useCase = new GetPartnerWeather({
+      locations,
+      views,
+      provider: { fetchCurrent: async () => reading({}) },
+      source: 'demo',
+    });
+
+    const ownView = await useCase.execute({ userId: USER_A, now: NOW, subject: 'mine' });
+    expect(ownView.available).toBe(false);
+    expect(ownView.condition).toBeNull();
+  });
 });

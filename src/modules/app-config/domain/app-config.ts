@@ -3,6 +3,7 @@ export interface FeatureFlags {
   vinylRecords: boolean;
   listenTogether: boolean;
   locationSharing: boolean;
+  batteryTogether: boolean;
 }
 
 export interface VinylLimits {

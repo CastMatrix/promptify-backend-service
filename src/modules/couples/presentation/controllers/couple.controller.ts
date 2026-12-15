@@ -30,7 +30,12 @@ import type {
 } from '@/modules/couples/application/use-cases/location';
 import type { GetPartnerWeather } from '@/modules/couples/application/use-cases/weather';
 import type {
+  GetBatteryView,
+  UpdateBattery,
+} from '@/modules/couples/application/use-cases/battery';
+import type {
   AnswerBody,
+  BatteryBody,
   CreateMemoryBody,
   DistanceBody,
   JoinHomeBody,
@@ -67,6 +72,8 @@ export class CoupleController {
       reportLocation?: UpdateLocation;
       stopLocationSharing?: StopSharing;
       getPartnerWeather?: GetPartnerWeather;
+      getBatteryView?: GetBatteryView;
+      reportBattery?: UpdateBattery;
     },
   ) {}
 
@@ -273,6 +280,44 @@ export class CoupleController {
     const weather = await getPartnerWeather.execute({ userId: auth.userId });
     sendSuccess(res, { message: 'Partner weather fetched successfully', data: weather });
   };
+
+  myWeather = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const getPartnerWeather = this.dependencies.getPartnerWeather;
+    if (!getPartnerWeather) {
+      throw new NotFoundError('Own weather is not available');
+    }
+    const weather = await getPartnerWeather.execute({ userId: auth.userId, subject: 'mine' });
+    sendSuccess(res, { message: 'Own weather fetched successfully', data: weather });
+  };
+
+  batteryView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireBattery().getBatteryView.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Battery view fetched successfully', data: view });
+  };
+
+  reportBattery = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as BatteryBody;
+    const share = await this.requireBattery().reportBattery.execute({
+      userId: auth.userId,
+      level: body.level,
+      isCharging: body.isCharging,
+    });
+    sendSuccess(res, { message: 'Battery updated successfully', data: share });
+  };
+
+  private requireBattery(): {
+    getBatteryView: GetBatteryView;
+    reportBattery: UpdateBattery;
+  } {
+    const { getBatteryView, reportBattery } = this.dependencies;
+    if (!getBatteryView || !reportBattery) {
+      throw new NotFoundError('Battery together is not available');
+    }
+    return { getBatteryView, reportBattery };
+  }
 
   private requireLocation(): {
     getLocationView: GetDistanceView;

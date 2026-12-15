@@ -78,9 +78,16 @@ import {
   StopSharing,
   UpdateLocation,
 } from '@/modules/couples/application/use-cases/location';
+import {
+  BatteryViews,
+  GetBatteryView,
+  UpdateBattery,
+} from '@/modules/couples/application/use-cases/battery';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
+import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
+import { BatteryGateway } from '@/modules/couples/presentation/realtime/battery.gateway';
 import { SendHaptic } from '@/modules/couples/application/use-cases/haptic';
 import { HapticGateway } from '@/modules/couples/presentation/realtime/haptic.gateway';
 import { SequelizeChatRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-chat.repository';
@@ -172,6 +179,8 @@ export interface AppContainer {
   vinylGateway: VinylGateway | null;
   /** Null when LOCATION_SHARING_ENABLED is false. */
   locationGateway: LocationGateway | null;
+  /** Null when BATTERY_TOGETHER_ENABLED is false. */
+  batteryGateway: BatteryGateway | null;
   /** Always constructed; registered whenever the realtime server attaches. */
   hapticGateway: HapticGateway;
   /** Always constructed; registered whenever the realtime server attaches. */
@@ -336,7 +345,11 @@ export async function createContainer(
   let reportLocation: UpdateLocation | undefined;
   let stopLocationSharing: StopSharing | undefined;
   let getPartnerWeather: GetPartnerWeather | undefined;
+  let batteryGateway: BatteryGateway | null = null;
+  let getBatteryView: GetBatteryView | undefined;
+  let reportBattery: UpdateBattery | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
+  const batteries = new SequelizeBatteryRepository(sequelize);
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -371,6 +384,16 @@ export async function createContainer(
       publisher: realtime,
     });
   }
+  if (config.features.batteryTogether) {
+    const batteryViews = new BatteryViews({ batteries, couples });
+    reportBattery = new UpdateBattery({
+      batteries,
+      views: batteryViews,
+      publisher: realtime,
+    });
+    getBatteryView = new GetBatteryView({ views: batteryViews });
+    batteryGateway = new BatteryGateway({ updateBattery: reportBattery });
+  }
   const pushDevices = new SequelizePushDeviceRepository(sequelize);
   const pushNotifications = new PushNotificationService({
     devices: pushDevices,
@@ -399,6 +422,7 @@ export async function createContainer(
       unitOfWork,
       couples,
       locations,
+      batteries,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -441,6 +465,8 @@ export async function createContainer(
     reportLocation,
     stopLocationSharing,
     getPartnerWeather,
+    getBatteryView,
+    reportBattery,
   });
   const chatDeps = {
     unitOfWork,
@@ -590,6 +616,7 @@ export async function createContainer(
     vinylController,
     vinylGateway,
     locationGateway,
+    batteryGateway,
     hapticGateway,
     chatGateway,
     objectStorage,

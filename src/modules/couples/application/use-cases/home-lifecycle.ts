@@ -7,6 +7,7 @@ import { notificationText } from '@/shared/i18n/notifications';
 import { generateInviteCode } from '@/modules/couples/domain/invite-code';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
+import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
 import type {

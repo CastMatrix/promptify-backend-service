@@ -2,6 +2,7 @@ import type { Logger } from 'pino';
 import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import { NotFoundError } from '@/shared/errors/app-error';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
+import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,

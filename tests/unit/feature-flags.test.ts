@@ -40,6 +40,7 @@ describe('feature flags', () => {
       vinylRecords: true,
       listenTogether: true,
       locationSharing: false,
+      batteryTogether: true,
     });
     expect(config.storage).toEqual({ driver: 'local', directory: 'storage' });
   });
@@ -79,6 +80,7 @@ describe('feature flags', () => {
         vinylRecords: true,
         listenTogether: true,
         locationSharing: false,
+        batteryTogether: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -93,6 +95,7 @@ describe('feature flags', () => {
         vinylRecords: false,
         listenTogether: false,
         locationSharing: false,
+        batteryTogether: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -106,6 +109,7 @@ describe('feature flags', () => {
         vinylRecords: false,
         listenTogether: false,
         locationSharing: true,
+        batteryTogether: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,

@@ -78,21 +78,27 @@ export class GetPartnerWeather {
     },
   ) {}
 
-  async execute(input: { userId: string; now?: Date }): Promise<PartnerWeatherView> {
+  async execute(input: {
+    userId: string;
+    now?: Date;
+    /** Whose shared fix to read: the partner's by default, or the caller's own. */
+    subject?: 'partner' | 'mine';
+  }): Promise<PartnerWeatherView> {
     const now = input.now ?? new Date();
     const { locations, views, provider, source } = this.dependencies;
     const home = await views.requireHome(input.userId);
-    const partnerId = partnerIdOf(home, input.userId);
-    if (!partnerId) {
+    const subjectId =
+      input.subject === 'mine' ? input.userId : partnerIdOf(home, input.userId);
+    if (!subjectId) {
       return unavailableView();
     }
     const rows = await locations.findByHomeId(home.id);
-    const partnerFix = rows.find((row) => row.userId === partnerId);
-    if (!partnerFix) {
+    const subjectFix = rows.find((row) => row.userId === subjectId);
+    if (!subjectFix) {
       return unavailableView();
     }
 
-    const cacheKey = `${partnerFix.latitude.toFixed(1)},${partnerFix.longitude.toFixed(1)}`;
+    const cacheKey = `${subjectFix.latitude.toFixed(1)},${subjectFix.longitude.toFixed(1)}`;
     const cached = this.cache.get(cacheKey);
     if (cached && cached.expiresAt > now.getTime()) {
       return cached.view;
@@ -100,7 +106,7 @@ export class GetPartnerWeather {
 
     let reading: WeatherReading;
     try {
-      reading = await provider.fetchCurrent(partnerFix.latitude, partnerFix.longitude, now);
+      reading = await provider.fetchCurrent(subjectFix.latitude, subjectFix.longitude, now);
     } catch {
       return unavailableView();
     }

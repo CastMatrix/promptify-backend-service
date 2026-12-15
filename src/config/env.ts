@@ -50,6 +50,7 @@ const environmentSchema = z
     VINYL_RECORDS_ENABLED: z.enum(['true', 'false']).default('true'),
     LISTEN_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
     LOCATION_SHARING_ENABLED: z.enum(['true', 'false']).default('false'),
+    BATTERY_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
     NOMINATIM_USER_AGENT: z
       .string()
       .trim()
