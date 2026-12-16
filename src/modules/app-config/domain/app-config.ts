@@ -4,6 +4,7 @@ export interface FeatureFlags {
   listenTogether: boolean;
   locationSharing: boolean;
   batteryTogether: boolean;
+  decisionRoulette: boolean;
 }
 
 export interface VinylLimits {

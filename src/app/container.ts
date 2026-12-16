@@ -83,8 +83,19 @@ import {
   GetBatteryView,
   UpdateBattery,
 } from '@/modules/couples/application/use-cases/battery';
+import {
+  AcceptDecision,
+  AddDecisionIdea,
+  AskDecision,
+  DecisionViews,
+  DeleteDecisionIdea,
+  GetDecisionView,
+  ResetDecision,
+  SpinDecision,
+} from '@/modules/couples/application/use-cases/decision';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
+import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
 import { BatteryGateway } from '@/modules/couples/presentation/realtime/battery.gateway';
@@ -348,8 +359,16 @@ export async function createContainer(
   let batteryGateway: BatteryGateway | null = null;
   let getBatteryView: GetBatteryView | undefined;
   let reportBattery: UpdateBattery | undefined;
+  let getDecisionView: GetDecisionView | undefined;
+  let addDecisionIdea: AddDecisionIdea | undefined;
+  let deleteDecisionIdea: DeleteDecisionIdea | undefined;
+  let askDecision: AskDecision | undefined;
+  let acceptDecision: AcceptDecision | undefined;
+  let spinDecision: SpinDecision | undefined;
+  let resetDecision: ResetDecision | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
+  const decisions = new SequelizeDecisionRepository(sequelize);
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -394,6 +413,17 @@ export async function createContainer(
     getBatteryView = new GetBatteryView({ views: batteryViews });
     batteryGateway = new BatteryGateway({ updateBattery: reportBattery });
   }
+  if (config.features.decisionRoulette) {
+    const decisionViews = new DecisionViews({ decisions, couples });
+    const decisionDeps = { decisions, views: decisionViews, publisher: realtime };
+    getDecisionView = new GetDecisionView({ views: decisionViews });
+    addDecisionIdea = new AddDecisionIdea(decisionDeps);
+    deleteDecisionIdea = new DeleteDecisionIdea(decisionDeps);
+    askDecision = new AskDecision(decisionDeps);
+    acceptDecision = new AcceptDecision(decisionDeps);
+    spinDecision = new SpinDecision(decisionDeps);
+    resetDecision = new ResetDecision(decisionDeps);
+  }
   const pushDevices = new SequelizePushDeviceRepository(sequelize);
   const pushNotifications = new PushNotificationService({
     devices: pushDevices,
@@ -423,6 +453,7 @@ export async function createContainer(
       couples,
       locations,
       batteries,
+      decisions,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -467,6 +498,13 @@ export async function createContainer(
     getPartnerWeather,
     getBatteryView,
     reportBattery,
+    getDecisionView,
+    addDecisionIdea,
+    deleteDecisionIdea,
+    askDecision,
+    acceptDecision,
+    spinDecision,
+    resetDecision,
   });
   const chatDeps = {
     unitOfWork,

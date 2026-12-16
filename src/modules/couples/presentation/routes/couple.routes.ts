@@ -16,6 +16,9 @@ import {
   joinHomeBodySchema,
   listMemoriesQuerySchema,
   batteryBodySchema,
+  decisionAskBodySchema,
+  decisionIdeaParamsSchema,
+  decisionTitleBodySchema,
   locationBodySchema,
   meetupBodySchema,
   memoryParamsSchema,
@@ -68,6 +71,25 @@ export function createCoupleRouter(input: {
     validate({ body: batteryBodySchema }),
     asyncHandler(input.controller.reportBattery),
   );
+  router.get('/current/decide', asyncHandler(input.controller.decideView));
+  router.post(
+    '/current/decide/ideas',
+    validate({ body: decisionTitleBodySchema }),
+    asyncHandler(input.controller.addDecideIdea),
+  );
+  router.delete(
+    '/current/decide/ideas/:ideaId',
+    validate({ params: decisionIdeaParamsSchema }),
+    asyncHandler(input.controller.deleteDecideIdea),
+  );
+  router.post(
+    '/current/decide/ask',
+    validate({ body: decisionAskBodySchema }),
+    asyncHandler(input.controller.askDecide),
+  );
+  router.post('/current/decide/accept', asyncHandler(input.controller.acceptDecide));
+  router.post('/current/decide/spin', asyncHandler(input.controller.spinDecide));
+  router.post('/current/decide/reset', asyncHandler(input.controller.resetDecide));
   router.get(
     '/current/memories',
     validate({ query: listMemoriesQuerySchema }),

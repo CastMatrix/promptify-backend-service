@@ -182,6 +182,20 @@ export const batteryBodySchema = z.object(batteryFields).strict();
 /** Socket payload for `battery:update`. */
 export const batteryUpdatePayloadSchema = z.object(batteryFields);
 
+/** REST body for adding one of the caller's own roulette ideas. */
+export const decisionTitleBodySchema = z
+  .object({ title: z.string().trim().min(1).max(120) })
+  .strict();
+
+/** REST body for opening a spin/reset ask. */
+export const decisionAskBodySchema = z
+  .object({ kind: z.enum(['spin', 'reset']) })
+  .strict();
+
+export const decisionIdeaParamsSchema = z.object({
+  ideaId: z.string().uuid(),
+});
+
 export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
 export type SnapUploadBody = z.infer<typeof snapUploadBodySchema>;
 export type JoinHomeBody = z.infer<typeof joinHomeBodySchema>;
@@ -196,6 +210,9 @@ export type MilestoneBody = z.infer<typeof milestoneBodySchema>;
 export type LocationBody = z.infer<typeof locationBodySchema>;
 export type LocationUpdatePayload = z.infer<typeof locationUpdatePayloadSchema>;
 export type BatteryBody = z.infer<typeof batteryBodySchema>;
+export type DecisionTitleBody = z.infer<typeof decisionTitleBodySchema>;
+export type DecisionAskBody = z.infer<typeof decisionAskBodySchema>;
+export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
 
 /** Socket payload for `haptic:send`. The recipient is derived server-side from the linked home. */
 export const hapticSendPayloadSchema = z

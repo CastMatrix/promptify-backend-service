@@ -34,9 +34,21 @@ import type {
   UpdateBattery,
 } from '@/modules/couples/application/use-cases/battery';
 import type {
+  AcceptDecision,
+  AddDecisionIdea,
+  AskDecision,
+  DeleteDecisionIdea,
+  GetDecisionView,
+  ResetDecision,
+  SpinDecision,
+} from '@/modules/couples/application/use-cases/decision';
+import type {
   AnswerBody,
   BatteryBody,
   CreateMemoryBody,
+  DecisionAskBody,
+  DecisionIdeaParams,
+  DecisionTitleBody,
   DistanceBody,
   JoinHomeBody,
   ListMemoriesQuery,
@@ -74,6 +86,13 @@ export class CoupleController {
       getPartnerWeather?: GetPartnerWeather;
       getBatteryView?: GetBatteryView;
       reportBattery?: UpdateBattery;
+      getDecisionView?: GetDecisionView;
+      addDecisionIdea?: AddDecisionIdea;
+      deleteDecisionIdea?: DeleteDecisionIdea;
+      askDecision?: AskDecision;
+      acceptDecision?: AcceptDecision;
+      spinDecision?: SpinDecision;
+      resetDecision?: ResetDecision;
     },
   ) {}
 
@@ -307,6 +326,108 @@ export class CoupleController {
     });
     sendSuccess(res, { message: 'Battery updated successfully', data: share });
   };
+
+  decideView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireDecide().getDecisionView.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Decision view fetched successfully', data: view });
+  };
+
+  addDecideIdea = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as DecisionTitleBody;
+    const view = await this.requireDecide().addDecisionIdea.execute({
+      userId: auth.userId,
+      title: body.title,
+    });
+    sendSuccess(res, { status: 201, message: 'Idea added successfully', data: view });
+  };
+
+  deleteDecideIdea = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as DecisionIdeaParams;
+    const view = await this.requireDecide().deleteDecisionIdea.execute({
+      userId: auth.userId,
+      ideaId: params.ideaId,
+    });
+    sendSuccess(res, { message: 'Idea deleted successfully', data: view });
+  };
+
+  askDecide = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as DecisionAskBody;
+    const view = await this.requireDecide().askDecision.execute({
+      userId: auth.userId,
+      kind: body.kind,
+    });
+    sendSuccess(res, { message: 'Decision ask saved successfully', data: view });
+  };
+
+  acceptDecide = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireDecide().acceptDecision.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Decision ask accepted successfully', data: view });
+  };
+
+  spinDecide = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireDecide().spinDecision.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Winner decided successfully', data: view });
+  };
+
+  resetDecide = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireDecide().resetDecision.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Decision reset successfully', data: view });
+  };
+
+  private requireDecide(): {
+    getDecisionView: GetDecisionView;
+    addDecisionIdea: AddDecisionIdea;
+    deleteDecisionIdea: DeleteDecisionIdea;
+    askDecision: AskDecision;
+    acceptDecision: AcceptDecision;
+    spinDecision: SpinDecision;
+    resetDecision: ResetDecision;
+  } {
+    const {
+      getDecisionView,
+      addDecisionIdea,
+      deleteDecisionIdea,
+      askDecision,
+      acceptDecision,
+      spinDecision,
+      resetDecision,
+    } = this.dependencies;
+    if (
+      !getDecisionView ||
+      !addDecisionIdea ||
+      !deleteDecisionIdea ||
+      !askDecision ||
+      !acceptDecision ||
+      !spinDecision ||
+      !resetDecision
+    ) {
+      throw new NotFoundError('Decision roulette is not available');
+    }
+    return {
+      getDecisionView,
+      addDecisionIdea,
+      deleteDecisionIdea,
+      askDecision,
+      acceptDecision,
+      spinDecision,
+      resetDecision,
+    };
+  }
 
   private requireBattery(): {
     getBatteryView: GetBatteryView;

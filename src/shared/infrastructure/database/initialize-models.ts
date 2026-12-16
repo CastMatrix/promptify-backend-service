@@ -19,6 +19,7 @@ import {
 import { initCoupleModels } from '@/modules/couples/infrastructure/persistence/models/couple.model';
 import { initLocationModel } from '@/modules/couples/infrastructure/persistence/models/location.model';
 import { initBatteryModel } from '@/modules/couples/infrastructure/persistence/models/battery.model';
+import { initDecisionModels } from '@/modules/couples/infrastructure/persistence/models/decision.model';
 import { initChatModels } from '@/modules/couples/infrastructure/persistence/models/chat.model';
 import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
 import { initVinylModels } from '@/modules/vinyl/infrastructure/persistence/models/vinyl.model';
@@ -36,6 +37,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initCoupleModels(sequelize);
   initLocationModel(sequelize);
   initBatteryModel(sequelize);
+  initDecisionModels(sequelize);
   initChatModels(sequelize);
   initSpotifyModels(sequelize);
   initVinylModels(sequelize);

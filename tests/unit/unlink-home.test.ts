@@ -3,6 +3,7 @@ import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import { NotFoundError } from '@/shared/errors/app-error';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
+import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -60,6 +61,8 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const saved: HomeRecord[] = [];
   const deletedLocationHomes: string[] = [];
   const deletedBatteryHomes: string[] = [];
+  const deletedDecisionIdeaHomes: string[] = [];
+  const deletedDecisionStateHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -85,6 +88,14 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedBatteryHomes.push(homeId);
       },
     } as unknown as BatteryRepository,
+    decisions: {
+      deleteIdeasByHomeId: async (homeId: string) => {
+        deletedDecisionIdeaHomes.push(homeId);
+      },
+      deleteStateByHomeId: async (homeId: string) => {
+        deletedDecisionStateHomes.push(homeId);
+      },
+    } as unknown as DecisionRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -111,6 +122,8 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     saved,
     deletedLocationHomes,
     deletedBatteryHomes,
+    deletedDecisionIdeaHomes,
+    deletedDecisionStateHomes,
     sent,
     notifications,
     enqueued,
@@ -127,6 +140,8 @@ describe('UnlinkHome', () => {
     expect(rig.saved[0]!.status).toBe('unlinked');
     expect(rig.deletedLocationHomes).toEqual([HOME_ID]);
     expect(rig.deletedBatteryHomes).toEqual([HOME_ID]);
+    expect(rig.deletedDecisionIdeaHomes).toEqual([HOME_ID]);
+    expect(rig.deletedDecisionStateHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

@@ -8,6 +8,7 @@ import { generateInviteCode } from '@/modules/couples/domain/invite-code';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
 import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
+import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
 import type {
@@ -159,6 +160,7 @@ export class UnlinkHome {
       couples: CoupleRepository;
       locations: LocationRepository;
       batteries: BatteryRepository;
+      decisions: DecisionRepository;
       users: UserRepository;
       publisher: RealtimePublisher;
       presence: PresenceReader;
@@ -183,6 +185,8 @@ export class UnlinkHome {
       // even briefly.
       await this.dependencies.locations.deleteByHomeId(home.id, ctx);
       await this.dependencies.batteries.deleteByHomeId(home.id, ctx);
+      await this.dependencies.decisions.deleteIdeasByHomeId(home.id, ctx);
+      await this.dependencies.decisions.deleteStateByHomeId(home.id, ctx);
       return { homeId: home.id, partnerId };
     });
 

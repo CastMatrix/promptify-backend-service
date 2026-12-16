@@ -19,7 +19,10 @@ export class GetAppConfig {
       features: { ...features },
       realtime: {
         enabled:
-          features.vinylRecords || features.locationSharing || features.batteryTogether,
+          features.vinylRecords ||
+          features.locationSharing ||
+          features.batteryTogether ||
+          features.decisionRoulette,
         path: this.dependencies.realtimePath,
       },
       vinyl: features.vinylRecords ? this.dependencies.vinylLimits : null,

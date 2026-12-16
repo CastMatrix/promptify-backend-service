@@ -51,6 +51,7 @@ const environmentSchema = z
     LISTEN_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
     LOCATION_SHARING_ENABLED: z.enum(['true', 'false']).default('false'),
     BATTERY_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
+    DECISION_ROULETTE_ENABLED: z.enum(['true', 'false']).default('true'),
     NOMINATIM_USER_AGENT: z.string().trim().min(1).default('Promptify/1.0 (couple-app)'),
     WEATHER_PROVIDER: z.enum(['demo', 'open-meteo']).default('demo'),
     STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
@@ -423,6 +424,7 @@ export interface FeatureFlagsConfig {
   listenTogether: boolean;
   locationSharing: boolean;
   batteryTogether: boolean;
+  decisionRoulette: boolean;
 }
 
 export type StorageConfig =
@@ -575,6 +577,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       listenTogether: vinylRecords && env.LISTEN_TOGETHER_ENABLED === 'true',
       locationSharing: env.LOCATION_SHARING_ENABLED === 'true',
       batteryTogether: env.BATTERY_TOGETHER_ENABLED === 'true',
+      decisionRoulette: env.DECISION_ROULETTE_ENABLED === 'true',
     },
     storage,
     mediaUrlTtlSeconds: env.MEDIA_URL_TTL_SECONDS,
