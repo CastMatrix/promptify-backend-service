@@ -59,6 +59,7 @@ const silentLogger = {
 function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boolean }) {
   const saved: HomeRecord[] = [];
   const deletedLocationHomes: string[] = [];
+  const deletedBatteryHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -79,6 +80,11 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedLocationHomes.push(homeId);
       },
     } as unknown as HomeCleanupDeps['locations'],
+    batteries: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedBatteryHomes.push(homeId);
+      },
+    } as unknown as BatteryRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -100,7 +106,15 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
       },
     },
   });
-  return { unlinkHome, saved, deletedLocationHomes, sent, notifications, enqueued };
+  return {
+    unlinkHome,
+    saved,
+    deletedLocationHomes,
+    deletedBatteryHomes,
+    sent,
+    notifications,
+    enqueued,
+  };
 }
 
 describe('UnlinkHome', () => {
@@ -112,6 +126,7 @@ describe('UnlinkHome', () => {
     expect(rig.saved).toHaveLength(1);
     expect(rig.saved[0]!.status).toBe('unlinked');
     expect(rig.deletedLocationHomes).toEqual([HOME_ID]);
+    expect(rig.deletedBatteryHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);
@@ -199,6 +214,11 @@ function makeCleanupDeps(options: {
         calls.push('locations');
       },
     } as unknown as HomeCleanupDeps['locations'],
+    batteries: {
+      deleteByHomeId: async () => {
+        calls.push('battery');
+      },
+    } as unknown as BatteryRepository,
     chats: {
       deleteByHomeId: async () => {
         calls.push('chat');
@@ -266,6 +286,7 @@ describe('processHomeCleanup', () => {
     expect(rig.deletedRecords).toEqual(['rec-1', 'rec-2']);
     expect(rig.calls).toContain('session');
     expect(rig.calls).toContain('locations');
+    expect(rig.calls).toContain('battery');
     expect(rig.calls).toContain('chat');
     expect(rig.calls).toContain('memories');
     expect(rig.calls).toContain('questions');

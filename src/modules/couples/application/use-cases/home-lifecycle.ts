@@ -147,7 +147,7 @@ export interface HomeCleanupEnqueuer {
 /**
  * Dissolves the caller's home immediately and unilaterally — either member
  * can end the link at any time, with no waiting period. The status flip
- * and the location purge commit together, so sharing stops the instant
+ * and the location/battery purge commit together, so sharing stops the instant
  * this returns; the heavier purge (media, records, memories, questions)
  * runs in the background cleanup job. Both phones are told live over
  * their sockets, and a partner who is offline gets a push instead.
@@ -158,6 +158,7 @@ export class UnlinkHome {
       unitOfWork: UnitOfWork;
       couples: CoupleRepository;
       locations: LocationRepository;
+      batteries: BatteryRepository;
       users: UserRepository;
       publisher: RealtimePublisher;
       presence: PresenceReader;
@@ -178,8 +179,10 @@ export class UnlinkHome {
         { ...home, status: 'unlinked', updatedAt: now },
         ctx,
       );
-      // Precise locations must not outlive the link, even briefly.
+      // Precise locations and battery check-ins must not outlive the link,
+      // even briefly.
       await this.dependencies.locations.deleteByHomeId(home.id, ctx);
+      await this.dependencies.batteries.deleteByHomeId(home.id, ctx);
       return { homeId: home.id, partnerId };
     });
 
