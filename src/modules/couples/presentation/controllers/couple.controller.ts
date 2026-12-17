@@ -43,12 +43,40 @@ import type {
   SpinDecision,
 } from '@/modules/couples/application/use-cases/decision';
 import type {
+  GetWatchParty,
+  ResetWatchParty,
+  SetWatchReady,
+  SetWatchShow,
+  StartWatchCountdown,
+} from '@/modules/couples/application/use-cases/watch-party';
+import type {
+  CreateCapsule,
+  DeleteCapsule,
+  GetCapsules,
+  OpenCapsule,
+} from '@/modules/couples/application/use-cases/capsule';
+import type {
+  CreateCustomOccasion,
+  CreateMoment,
+  DeleteCustomOccasion,
+  DeleteMoment,
+  GetMoments,
+} from '@/modules/couples/application/use-cases/moment';
+import type {
   AnswerBody,
   BatteryBody,
   CreateMemoryBody,
+  CapsuleCreateBody,
+  CapsuleParams,
+  CustomOccasionBody,
+  CustomOccasionParams,
   DecisionAskBody,
+  MomentCreateBody,
+  MomentParams,
   DecisionIdeaParams,
   DecisionTitleBody,
+  WatchReadyBody,
+  WatchShowBody,
   DistanceBody,
   JoinHomeBody,
   ListMemoriesQuery,
@@ -93,6 +121,20 @@ export class CoupleController {
       acceptDecision?: AcceptDecision;
       spinDecision?: SpinDecision;
       resetDecision?: ResetDecision;
+      getWatchParty?: GetWatchParty;
+      setWatchShow?: SetWatchShow;
+      setWatchReady?: SetWatchReady;
+      startWatchCountdown?: StartWatchCountdown;
+      resetWatchParty?: ResetWatchParty;
+      getCapsules?: GetCapsules;
+      createCapsule?: CreateCapsule;
+      openCapsule?: OpenCapsule;
+      deleteCapsule?: DeleteCapsule;
+      getMoments?: GetMoments;
+      createMoment?: CreateMoment;
+      deleteMoment?: DeleteMoment;
+      createCustomOccasion?: CreateCustomOccasion;
+      deleteCustomOccasion?: DeleteCustomOccasion;
     },
   ) {}
 
@@ -389,6 +431,195 @@ export class CoupleController {
     sendSuccess(res, { message: 'Decision reset successfully', data: view });
   };
 
+  watchPartyView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireWatchParty().getWatchParty.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Watch party fetched successfully', data: view });
+  };
+
+  setWatchShow = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as WatchShowBody;
+    const view = await this.requireWatchParty().setWatchShow.execute({
+      userId: auth.userId,
+      platform: body.platform,
+      title: body.title,
+    });
+    sendSuccess(res, { message: 'Watch show saved successfully', data: view });
+  };
+
+  setWatchReady = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as WatchReadyBody;
+    const view = await this.requireWatchParty().setWatchReady.execute({
+      userId: auth.userId,
+      ready: body.ready,
+    });
+    sendSuccess(res, { message: 'Ready state saved successfully', data: view });
+  };
+
+  startWatchCountdown = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireWatchParty().startWatchCountdown.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Watch countdown started successfully', data: view });
+  };
+
+  resetWatchParty = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireWatchParty().resetWatchParty.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Watch party reset successfully', data: view });
+  };
+
+  capsuleView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireCapsules().getCapsules.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Capsules fetched successfully', data: view });
+  };
+
+  createCapsule = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as CapsuleCreateBody;
+    const view = await this.requireCapsules().createCapsule.execute({
+      userId: auth.userId,
+      title: body.title,
+      body: body.body,
+      mediaType: body.mediaType,
+      mediaKey: body.mediaKey,
+      unlockAt: body.unlockAt,
+    });
+    sendSuccess(res, { status: 201, message: 'Capsule sealed successfully', data: view });
+  };
+
+  openCapsule = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as CapsuleParams;
+    const view = await this.requireCapsules().openCapsule.execute({
+      userId: auth.userId,
+      capsuleId: params.capsuleId,
+    });
+    sendSuccess(res, { message: 'Capsule opened successfully', data: view });
+  };
+
+  deleteCapsule = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as CapsuleParams;
+    const view = await this.requireCapsules().deleteCapsule.execute({
+      userId: auth.userId,
+      capsuleId: params.capsuleId,
+    });
+    sendSuccess(res, { message: 'Capsule deleted successfully', data: view });
+  };
+
+  momentView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireMoments().getMoments.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Moments fetched successfully', data: view });
+  };
+
+  createMoment = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MomentCreateBody;
+    const view = await this.requireMoments().createMoment.execute({
+      userId: auth.userId,
+      emoji: body.emoji,
+      title: body.title,
+      note: body.note,
+      occasionRef: body.occasionRef,
+      occasionLabel: body.occasionLabel,
+      occurredAt: body.occurredAt,
+      mediaType: body.mediaType,
+      mediaKey: body.mediaKey,
+    });
+    sendSuccess(res, { status: 201, message: 'Moment saved successfully', data: view });
+  };
+
+  deleteMoment = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MomentParams;
+    const view = await this.requireMoments().deleteMoment.execute({
+      userId: auth.userId,
+      momentId: params.momentId,
+    });
+    sendSuccess(res, { message: 'Moment deleted successfully', data: view });
+  };
+
+  createCustomOccasion = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as CustomOccasionBody;
+    const view = await this.requireMoments().createCustomOccasion.execute({
+      userId: auth.userId,
+      emoji: body.emoji,
+      label: body.label,
+    });
+    sendSuccess(res, { status: 201, message: 'Occasion created successfully', data: view });
+  };
+
+  deleteCustomOccasion = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as CustomOccasionParams;
+    const view = await this.requireMoments().deleteCustomOccasion.execute({
+      userId: auth.userId,
+      occasionId: params.occasionId,
+    });
+    sendSuccess(res, { message: 'Occasion deleted successfully', data: view });
+  };
+
+  private requireMoments(): {
+    getMoments: GetMoments;
+    createMoment: CreateMoment;
+    deleteMoment: DeleteMoment;
+    createCustomOccasion: CreateCustomOccasion;
+    deleteCustomOccasion: DeleteCustomOccasion;
+  } {
+    const {
+      getMoments,
+      createMoment,
+      deleteMoment,
+      createCustomOccasion,
+      deleteCustomOccasion,
+    } = this.dependencies;
+    if (
+      !getMoments ||
+      !createMoment ||
+      !deleteMoment ||
+      !createCustomOccasion ||
+      !deleteCustomOccasion
+    ) {
+      throw new NotFoundError('Special moments are not available');
+    }
+    return {
+      getMoments,
+      createMoment,
+      deleteMoment,
+      createCustomOccasion,
+      deleteCustomOccasion,
+    };
+  }
+
+  private requireCapsules(): {
+    getCapsules: GetCapsules;
+    createCapsule: CreateCapsule;
+    openCapsule: OpenCapsule;
+    deleteCapsule: DeleteCapsule;
+  } {
+    const { getCapsules, createCapsule, openCapsule, deleteCapsule } =
+      this.dependencies;
+    if (!getCapsules || !createCapsule || !openCapsule || !deleteCapsule) {
+      throw new NotFoundError('Time capsules are not available');
+    }
+    return { getCapsules, createCapsule, openCapsule, deleteCapsule };
+  }
+
   private requireDecide(): {
     getDecisionView: GetDecisionView;
     addDecisionIdea: AddDecisionIdea;
@@ -426,6 +657,38 @@ export class CoupleController {
       acceptDecision,
       spinDecision,
       resetDecision,
+    };
+  }
+
+  private requireWatchParty(): {
+    getWatchParty: GetWatchParty;
+    setWatchShow: SetWatchShow;
+    setWatchReady: SetWatchReady;
+    startWatchCountdown: StartWatchCountdown;
+    resetWatchParty: ResetWatchParty;
+  } {
+    const {
+      getWatchParty,
+      setWatchShow,
+      setWatchReady,
+      startWatchCountdown,
+      resetWatchParty,
+    } = this.dependencies;
+    if (
+      !getWatchParty ||
+      !setWatchShow ||
+      !setWatchReady ||
+      !startWatchCountdown ||
+      !resetWatchParty
+    ) {
+      throw new NotFoundError('Watch party is not available');
+    }
+    return {
+      getWatchParty,
+      setWatchShow,
+      setWatchReady,
+      startWatchCountdown,
+      resetWatchParty,
     };
   }
 

@@ -93,9 +93,38 @@ import {
   ResetDecision,
   SpinDecision,
 } from '@/modules/couples/application/use-cases/decision';
+import {
+  CapsuleViews,
+  CreateCapsule,
+  DeleteCapsule,
+  GetCapsules,
+  OpenCapsule,
+} from '@/modules/couples/application/use-cases/capsule';
+import {
+  CreateCustomOccasion,
+  CreateMoment,
+  DeleteCustomOccasion,
+  DeleteMoment,
+  GetMoments,
+  MomentViews,
+} from '@/modules/couples/application/use-cases/moment';
+import {
+  GetWatchParty,
+  ResetWatchParty,
+  SetWatchReady,
+  SetWatchShow,
+  StartWatchCountdown,
+  WatchPartyViews,
+} from '@/modules/couples/application/use-cases/watch-party';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
+import { SequelizeWatchPartyRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-watch-party.repository';
+import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
+import {
+  SequelizeCustomOccasionRepository,
+  SequelizeMomentRepository,
+} from '@/modules/couples/infrastructure/persistence/repositories/sequelize-moment.repository';
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
 import { BatteryGateway } from '@/modules/couples/presentation/realtime/battery.gateway';
@@ -366,9 +395,27 @@ export async function createContainer(
   let acceptDecision: AcceptDecision | undefined;
   let spinDecision: SpinDecision | undefined;
   let resetDecision: ResetDecision | undefined;
+  let getCapsules: GetCapsules | undefined;
+  let createCapsule: CreateCapsule | undefined;
+  let openCapsule: OpenCapsule | undefined;
+  let deleteCapsule: DeleteCapsule | undefined;
+  let getMoments: GetMoments | undefined;
+  let createMoment: CreateMoment | undefined;
+  let deleteMoment: DeleteMoment | undefined;
+  let createCustomOccasion: CreateCustomOccasion | undefined;
+  let deleteCustomOccasion: DeleteCustomOccasion | undefined;
+  let getWatchParty: GetWatchParty | undefined;
+  let setWatchShow: SetWatchShow | undefined;
+  let setWatchReady: SetWatchReady | undefined;
+  let startWatchCountdown: StartWatchCountdown | undefined;
+  let resetWatchParty: ResetWatchParty | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
+  const capsules = new SequelizeCapsuleRepository(sequelize);
+  const momentsRepo = new SequelizeMomentRepository(sequelize);
+  const occasionsRepo = new SequelizeCustomOccasionRepository(sequelize);
+  const watchParties = new SequelizeWatchPartyRepository(sequelize);
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -424,6 +471,46 @@ export async function createContainer(
     spinDecision = new SpinDecision(decisionDeps);
     resetDecision = new ResetDecision(decisionDeps);
   }
+  if (config.features.watchParty) {
+    const watchPartyViews = new WatchPartyViews({ parties: watchParties, couples });
+    const watchPartyDeps = { parties: watchParties, views: watchPartyViews, publisher: realtime };
+    getWatchParty = new GetWatchParty({ views: watchPartyViews });
+    setWatchShow = new SetWatchShow(watchPartyDeps);
+    setWatchReady = new SetWatchReady(watchPartyDeps);
+    startWatchCountdown = new StartWatchCountdown(watchPartyDeps);
+    resetWatchParty = new ResetWatchParty(watchPartyDeps);
+  }
+  if (config.features.timeCapsules) {
+    const capsuleViews = new CapsuleViews({
+      capsules,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const capsuleDeps = { capsules, views: capsuleViews, publisher: realtime };
+    getCapsules = new GetCapsules({ views: capsuleViews });
+    createCapsule = new CreateCapsule(capsuleDeps);
+    openCapsule = new OpenCapsule(capsuleDeps);
+    deleteCapsule = new DeleteCapsule(capsuleDeps);
+  }
+  if (config.features.specialMoments) {
+    const momentViews = new MomentViews({
+      moments: momentsRepo,
+      occasions: occasionsRepo,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const momentDeps = {
+      moments: momentsRepo,
+      occasions: occasionsRepo,
+      views: momentViews,
+      publisher: realtime,
+    };
+    getMoments = new GetMoments({ views: momentViews });
+    createMoment = new CreateMoment(momentDeps);
+    deleteMoment = new DeleteMoment(momentDeps);
+    createCustomOccasion = new CreateCustomOccasion(momentDeps);
+    deleteCustomOccasion = new DeleteCustomOccasion(momentDeps);
+  }
   const pushDevices = new SequelizePushDeviceRepository(sequelize);
   const pushNotifications = new PushNotificationService({
     devices: pushDevices,
@@ -454,6 +541,10 @@ export async function createContainer(
       locations,
       batteries,
       decisions,
+      capsules,
+      moments: momentsRepo,
+      occasions: occasionsRepo,
+      watchParties,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -505,6 +596,20 @@ export async function createContainer(
     acceptDecision,
     spinDecision,
     resetDecision,
+    getWatchParty,
+    setWatchShow,
+    setWatchReady,
+    startWatchCountdown,
+    resetWatchParty,
+    getCapsules,
+    createCapsule,
+    openCapsule,
+    deleteCapsule,
+    getMoments,
+    createMoment,
+    deleteMoment,
+    createCustomOccasion,
+    deleteCustomOccasion,
   });
   const chatDeps = {
     unitOfWork,

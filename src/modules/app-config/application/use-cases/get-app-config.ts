@@ -22,7 +22,10 @@ export class GetAppConfig {
           features.vinylRecords ||
           features.locationSharing ||
           features.batteryTogether ||
-          features.decisionRoulette,
+          features.decisionRoulette ||
+          features.timeCapsules ||
+          features.specialMoments ||
+          features.watchParty,
         path: this.dependencies.realtimePath,
       },
       vinyl: features.vinylRecords ? this.dependencies.vinylLimits : null,

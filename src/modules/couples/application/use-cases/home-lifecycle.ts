@@ -9,6 +9,12 @@ import type { CoupleRepository } from '@/modules/couples/domain/repositories/cou
 import type { LocationRepository } from '@/modules/couples/domain/repositories/location-repository';
 import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
 import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
+import type { CapsuleRepository } from '@/modules/couples/domain/repositories/capsule-repository';
+import type { WatchPartyRepository } from '@/modules/couples/domain/repositories/watch-party-repository';
+import type {
+  CustomOccasionRepository,
+  MomentRepository,
+} from '@/modules/couples/domain/repositories/moment-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { partnerIdOf, seatOf } from '@/modules/couples/domain/types';
 import type {
@@ -161,6 +167,10 @@ export class UnlinkHome {
       locations: LocationRepository;
       batteries: BatteryRepository;
       decisions: DecisionRepository;
+      watchParties: WatchPartyRepository;
+      capsules: CapsuleRepository;
+      moments: MomentRepository;
+      occasions: CustomOccasionRepository;
       users: UserRepository;
       publisher: RealtimePublisher;
       presence: PresenceReader;
@@ -187,6 +197,10 @@ export class UnlinkHome {
       await this.dependencies.batteries.deleteByHomeId(home.id, ctx);
       await this.dependencies.decisions.deleteIdeasByHomeId(home.id, ctx);
       await this.dependencies.decisions.deleteStateByHomeId(home.id, ctx);
+      await this.dependencies.watchParties.deleteByHomeId(home.id, ctx);
+      await this.dependencies.capsules.deleteByHomeId(home.id, ctx);
+      await this.dependencies.moments.deleteByHomeId(home.id, ctx);
+      await this.dependencies.occasions.deleteByHomeId(home.id, ctx);
       return { homeId: home.id, partnerId };
     });
 

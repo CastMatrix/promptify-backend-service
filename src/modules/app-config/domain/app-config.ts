@@ -5,6 +5,9 @@ export interface FeatureFlags {
   locationSharing: boolean;
   batteryTogether: boolean;
   decisionRoulette: boolean;
+  timeCapsules: boolean;
+  specialMoments: boolean;
+  watchParty: boolean;
 }
 
 export interface VinylLimits {

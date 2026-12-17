@@ -84,7 +84,7 @@ export function vinylOpenApiPaths(prefix: string): Record<string, unknown> {
           type: 'object',
           required: ['purpose', 'contentType', 'sizeBytes'],
           properties: {
-            purpose: { type: 'string', enum: ['track-audio', 'cover-photo', 'reveal-photo'] },
+            purpose: { type: 'string', enum: ['track-audio', 'cover-photo', 'reveal-photo', 'capsule-video'] },
             contentType: { type: 'string', example: 'audio/mp4' },
             sizeBytes: { type: 'integer' },
           },

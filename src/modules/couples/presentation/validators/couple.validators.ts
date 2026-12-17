@@ -192,8 +192,64 @@ export const decisionAskBodySchema = z
   .object({ kind: z.enum(['spin', 'reset']) })
   .strict();
 
+/** REST body for picking the watch-party platform and show name (title may be empty). */
+export const watchShowBodySchema = z
+  .object({
+    platform: z.enum(['Netflix', 'JioHotstar', 'YouTube', 'Prime']),
+    title: z.string().trim().max(120),
+  })
+  .strict();
+
+/** REST body for marking the caller ready (or not) for the watch party. */
+export const watchReadyBodySchema = z.object({ ready: z.boolean() }).strict();
+
 export const decisionIdeaParamsSchema = z.object({
   ideaId: z.string().uuid(),
+});
+
+/** REST body for sealing a time capsule (letter text or a photo key). */
+export const capsuleCreateBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    body: z.string().trim().max(4000).optional(),
+    mediaType: z.enum(['letter', 'photo', 'video']),
+    mediaKey: z.string().trim().min(1).max(512).optional(),
+    unlockAt: z.string().datetime(),
+  })
+  .strict();
+
+export const capsuleParamsSchema = z.object({
+  capsuleId: z.string().uuid(),
+});
+
+/** REST body for saving a special moment (preset or custom occasion). */
+export const momentCreateBodySchema = z
+  .object({
+    emoji: z.string().trim().min(1).max(32),
+    title: z.string().trim().min(1).max(120),
+    note: z.string().trim().max(2000).optional(),
+    occasionRef: z.string().trim().min(1).max(64),
+    occasionLabel: z.string().trim().min(1).max(80),
+    occurredAt: z.string().datetime(),
+    mediaType: z.enum(['photo', 'video']).optional(),
+    mediaKey: z.string().trim().min(1).max(512).optional(),
+  })
+  .strict();
+
+/** REST body for creating a couple-made occasion type. */
+export const customOccasionBodySchema = z
+  .object({
+    emoji: z.string().trim().min(1).max(32),
+    label: z.string().trim().min(1).max(40),
+  })
+  .strict();
+
+export const momentParamsSchema = z.object({
+  momentId: z.string().uuid(),
+});
+
+export const customOccasionParamsSchema = z.object({
+  occasionId: z.string().uuid(),
 });
 
 export type CreateMemoryBody = z.infer<typeof createMemoryBodySchema>;
@@ -213,6 +269,14 @@ export type BatteryBody = z.infer<typeof batteryBodySchema>;
 export type DecisionTitleBody = z.infer<typeof decisionTitleBodySchema>;
 export type DecisionAskBody = z.infer<typeof decisionAskBodySchema>;
 export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
+export type WatchShowBody = z.infer<typeof watchShowBodySchema>;
+export type WatchReadyBody = z.infer<typeof watchReadyBodySchema>;
+export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
+export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;
+export type MomentCreateBody = z.infer<typeof momentCreateBodySchema>;
+export type CustomOccasionBody = z.infer<typeof customOccasionBodySchema>;
+export type MomentParams = z.infer<typeof momentParamsSchema>;
+export type CustomOccasionParams = z.infer<typeof customOccasionParamsSchema>;
 
 /** Socket payload for `haptic:send`. The recipient is derived server-side from the linked home. */
 export const hapticSendPayloadSchema = z

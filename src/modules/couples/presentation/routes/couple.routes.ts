@@ -17,6 +17,12 @@ import {
   listMemoriesQuerySchema,
   batteryBodySchema,
   decisionAskBodySchema,
+  capsuleCreateBodySchema,
+  capsuleParamsSchema,
+  customOccasionBodySchema,
+  customOccasionParamsSchema,
+  momentCreateBodySchema,
+  momentParamsSchema,
   decisionIdeaParamsSchema,
   decisionTitleBodySchema,
   locationBodySchema,
@@ -26,6 +32,8 @@ import {
   moodBodySchema,
   reactionBodySchema,
   snapUploadBodySchema,
+  watchReadyBodySchema,
+  watchShowBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
 
 export function createCoupleRouter(input: {
@@ -90,6 +98,62 @@ export function createCoupleRouter(input: {
   router.post('/current/decide/accept', asyncHandler(input.controller.acceptDecide));
   router.post('/current/decide/spin', asyncHandler(input.controller.spinDecide));
   router.post('/current/decide/reset', asyncHandler(input.controller.resetDecide));
+  router.get('/current/watch-party', asyncHandler(input.controller.watchPartyView));
+  router.put(
+    '/current/watch-party/show',
+    validate({ body: watchShowBodySchema }),
+    asyncHandler(input.controller.setWatchShow),
+  );
+  router.post(
+    '/current/watch-party/ready',
+    validate({ body: watchReadyBodySchema }),
+    asyncHandler(input.controller.setWatchReady),
+  );
+  router.post(
+    '/current/watch-party/start',
+    asyncHandler(input.controller.startWatchCountdown),
+  );
+  router.post(
+    '/current/watch-party/reset',
+    asyncHandler(input.controller.resetWatchParty),
+  );
+  router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
+  router.post(
+    '/current/capsules',
+    validate({ body: capsuleCreateBodySchema }),
+    asyncHandler(input.controller.createCapsule),
+  );
+  router.post(
+    '/current/capsules/:capsuleId/open',
+    validate({ params: capsuleParamsSchema }),
+    asyncHandler(input.controller.openCapsule),
+  );
+  router.delete(
+    '/current/capsules/:capsuleId',
+    validate({ params: capsuleParamsSchema }),
+    asyncHandler(input.controller.deleteCapsule),
+  );
+  router.get('/current/moments', asyncHandler(input.controller.momentView));
+  router.post(
+    '/current/moments',
+    validate({ body: momentCreateBodySchema }),
+    asyncHandler(input.controller.createMoment),
+  );
+  router.post(
+    '/current/moments/occasions',
+    validate({ body: customOccasionBodySchema }),
+    asyncHandler(input.controller.createCustomOccasion),
+  );
+  router.delete(
+    '/current/moments/occasions/:occasionId',
+    validate({ params: customOccasionParamsSchema }),
+    asyncHandler(input.controller.deleteCustomOccasion),
+  );
+  router.delete(
+    '/current/moments/:momentId',
+    validate({ params: momentParamsSchema }),
+    asyncHandler(input.controller.deleteMoment),
+  );
   router.get(
     '/current/memories',
     validate({ query: listMemoriesQuerySchema }),

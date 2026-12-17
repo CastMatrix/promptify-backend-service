@@ -4,6 +4,12 @@ import { NotFoundError } from '@/shared/errors/app-error';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { BatteryRepository } from '@/modules/couples/domain/repositories/battery-repository';
 import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
+import type { CapsuleRepository } from '@/modules/couples/domain/repositories/capsule-repository';
+import type {
+  CustomOccasionRepository,
+  MomentRepository,
+} from '@/modules/couples/domain/repositories/moment-repository';
+import type { WatchPartyRepository } from '@/modules/couples/domain/repositories/watch-party-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -63,6 +69,10 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedBatteryHomes: string[] = [];
   const deletedDecisionIdeaHomes: string[] = [];
   const deletedDecisionStateHomes: string[] = [];
+  const deletedCapsuleHomes: string[] = [];
+  const deletedMomentHomes: string[] = [];
+  const deletedOccasionHomes: string[] = [];
+  const deletedWatchPartyHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -96,6 +106,26 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedDecisionStateHomes.push(homeId);
       },
     } as unknown as DecisionRepository,
+    capsules: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedCapsuleHomes.push(homeId);
+      },
+    } as unknown as CapsuleRepository,
+    moments: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedMomentHomes.push(homeId);
+      },
+    } as unknown as MomentRepository,
+    occasions: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedOccasionHomes.push(homeId);
+      },
+    } as unknown as CustomOccasionRepository,
+    watchParties: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedWatchPartyHomes.push(homeId);
+      },
+    } as unknown as WatchPartyRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -124,6 +154,10 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedBatteryHomes,
     deletedDecisionIdeaHomes,
     deletedDecisionStateHomes,
+    deletedCapsuleHomes,
+    deletedMomentHomes,
+    deletedOccasionHomes,
+    deletedWatchPartyHomes,
     sent,
     notifications,
     enqueued,
@@ -142,6 +176,10 @@ describe('UnlinkHome', () => {
     expect(rig.deletedBatteryHomes).toEqual([HOME_ID]);
     expect(rig.deletedDecisionIdeaHomes).toEqual([HOME_ID]);
     expect(rig.deletedDecisionStateHomes).toEqual([HOME_ID]);
+    expect(rig.deletedCapsuleHomes).toEqual([HOME_ID]);
+    expect(rig.deletedMomentHomes).toEqual([HOME_ID]);
+    expect(rig.deletedOccasionHomes).toEqual([HOME_ID]);
+    expect(rig.deletedWatchPartyHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

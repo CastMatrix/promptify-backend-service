@@ -52,6 +52,9 @@ const environmentSchema = z
     LOCATION_SHARING_ENABLED: z.enum(['true', 'false']).default('false'),
     BATTERY_TOGETHER_ENABLED: z.enum(['true', 'false']).default('true'),
     DECISION_ROULETTE_ENABLED: z.enum(['true', 'false']).default('true'),
+    TIME_CAPSULES_ENABLED: z.enum(['true', 'false']).default('true'),
+    SPECIAL_MOMENTS_ENABLED: z.enum(['true', 'false']).default('true'),
+    WATCH_PARTY_ENABLED: z.enum(['true', 'false']).default('true'),
     NOMINATIM_USER_AGENT: z.string().trim().min(1).default('Promptify/1.0 (couple-app)'),
     WEATHER_PROVIDER: z.enum(['demo', 'open-meteo']).default('demo'),
     STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
@@ -425,6 +428,9 @@ export interface FeatureFlagsConfig {
   locationSharing: boolean;
   batteryTogether: boolean;
   decisionRoulette: boolean;
+  timeCapsules: boolean;
+  specialMoments: boolean;
+  watchParty: boolean;
 }
 
 export type StorageConfig =
@@ -578,6 +584,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       locationSharing: env.LOCATION_SHARING_ENABLED === 'true',
       batteryTogether: env.BATTERY_TOGETHER_ENABLED === 'true',
       decisionRoulette: env.DECISION_ROULETTE_ENABLED === 'true',
+      timeCapsules: env.TIME_CAPSULES_ENABLED === 'true',
+      specialMoments: env.SPECIAL_MOMENTS_ENABLED === 'true',
+      watchParty: env.WATCH_PARTY_ENABLED === 'true',
     },
     storage,
     mediaUrlTtlSeconds: env.MEDIA_URL_TTL_SECONDS,

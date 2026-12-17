@@ -4,6 +4,7 @@ import {
   LABEL_TEXT_MAX,
   MAX_AUDIO_BYTES,
   MAX_TRACK_DURATION_MS,
+  MAX_VIDEO_BYTES,
   REVEAL_MESSAGE_MAX,
   TITLE_MAX,
   TRACK_TITLE_MAX,
@@ -16,11 +17,26 @@ const position = z.number().int().min(0).max(MAX_TRACK_DURATION_MS);
 
 export const uploadBodySchema = z
   .object({
-    purpose: z.enum(['track-audio', 'cover-photo', 'reveal-photo', 'avatar-photo']),
+    purpose: z.enum([
+      'track-audio',
+      'cover-photo',
+      'reveal-photo',
+      'avatar-photo',
+      'capsule-video',
+    ]),
     contentType: z.string().trim().min(3).max(100),
-    sizeBytes: z.number().int().min(1).max(MAX_AUDIO_BYTES),
+    sizeBytes: z.number().int().min(1).max(MAX_VIDEO_BYTES),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.purpose !== 'capsule-video' && value.sizeBytes > MAX_AUDIO_BYTES) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sizeBytes'],
+        message: 'File is too large for this upload type',
+      });
+    }
+  });
 
 const recordFields = {
   title: z.string().trim().min(1).max(TITLE_MAX),
