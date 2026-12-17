@@ -55,6 +55,8 @@ const environmentSchema = z
     TIME_CAPSULES_ENABLED: z.enum(['true', 'false']).default('true'),
     SPECIAL_MOMENTS_ENABLED: z.enum(['true', 'false']).default('true'),
     WATCH_PARTY_ENABLED: z.enum(['true', 'false']).default('true'),
+    WALKIE_TALKIE_ENABLED: z.enum(['true', 'false']).default('true'),
+    TRIVIA_QUIZ_ENABLED: z.enum(['true', 'false']).default('true'),
     NOMINATIM_USER_AGENT: z.string().trim().min(1).default('Promptify/1.0 (couple-app)'),
     WEATHER_PROVIDER: z.enum(['demo', 'open-meteo']).default('demo'),
     STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
@@ -431,6 +433,8 @@ export interface FeatureFlagsConfig {
   timeCapsules: boolean;
   specialMoments: boolean;
   watchParty: boolean;
+  walkieTalkie: boolean;
+  coupleTrivia: boolean;
 }
 
 export type StorageConfig =
@@ -587,6 +591,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       timeCapsules: env.TIME_CAPSULES_ENABLED === 'true',
       specialMoments: env.SPECIAL_MOMENTS_ENABLED === 'true',
       watchParty: env.WATCH_PARTY_ENABLED === 'true',
+      walkieTalkie: env.WALKIE_TALKIE_ENABLED === 'true',
+      coupleTrivia: env.TRIVIA_QUIZ_ENABLED === 'true',
     },
     storage,
     mediaUrlTtlSeconds: env.MEDIA_URL_TTL_SECONDS,

@@ -11,6 +11,7 @@ import type { BatteryRepository } from '@/modules/couples/domain/repositories/ba
 import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
 import type { CapsuleRepository } from '@/modules/couples/domain/repositories/capsule-repository';
 import type { WatchPartyRepository } from '@/modules/couples/domain/repositories/watch-party-repository';
+import type { TriviaSessionRepository } from '@/modules/couples/domain/repositories/trivia-repository';
 import type {
   CustomOccasionRepository,
   MomentRepository,
@@ -168,6 +169,7 @@ export class UnlinkHome {
       batteries: BatteryRepository;
       decisions: DecisionRepository;
       watchParties: WatchPartyRepository;
+      triviaSessions: TriviaSessionRepository;
       capsules: CapsuleRepository;
       moments: MomentRepository;
       occasions: CustomOccasionRepository;
@@ -198,6 +200,7 @@ export class UnlinkHome {
       await this.dependencies.decisions.deleteIdeasByHomeId(home.id, ctx);
       await this.dependencies.decisions.deleteStateByHomeId(home.id, ctx);
       await this.dependencies.watchParties.deleteByHomeId(home.id, ctx);
+      await this.dependencies.triviaSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.capsules.deleteByHomeId(home.id, ctx);
       await this.dependencies.moments.deleteByHomeId(home.id, ctx);
       await this.dependencies.occasions.deleteByHomeId(home.id, ctx);

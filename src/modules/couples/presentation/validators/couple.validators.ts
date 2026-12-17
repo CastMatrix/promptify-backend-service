@@ -203,6 +203,31 @@ export const watchShowBodySchema = z
 /** REST body for marking the caller ready (or not) for the watch party. */
 export const watchReadyBodySchema = z.object({ ready: z.boolean() }).strict();
 
+/** REST body for locking in a trivia pick: an option index of the current question. */
+export const triviaAnswerBodySchema = z
+  .object({ optionIndex: z.number().int().min(0).max(3) })
+  .strict();
+
+/** Socket payload for `walkie:signal`: one WebRTC negotiation message to relay to the partner. */
+export const walkieSignalPayloadSchema = z.union([
+  z.object({ type: z.literal('offer'), sdp: z.string().min(1).max(20_000) }).strict(),
+  z.object({ type: z.literal('answer'), sdp: z.string().min(1).max(20_000) }).strict(),
+  z
+    .object({
+      type: z.literal('candidate'),
+      candidate: z
+        .object({
+          candidate: z.string().max(1_000),
+          sdpMid: z.string().nullable().optional(),
+          sdpMLineIndex: z.number().int().nullable().optional(),
+          usernameFragment: z.string().optional(),
+        })
+        .strict()
+        .nullable(),
+    })
+    .strict(),
+]);
+
 export const decisionIdeaParamsSchema = z.object({
   ideaId: z.string().uuid(),
 });
@@ -271,6 +296,8 @@ export type DecisionAskBody = z.infer<typeof decisionAskBodySchema>;
 export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
 export type WatchShowBody = z.infer<typeof watchShowBodySchema>;
 export type WatchReadyBody = z.infer<typeof watchReadyBodySchema>;
+export type TriviaAnswerBody = z.infer<typeof triviaAnswerBodySchema>;
+export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
 export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;
 export type MomentCreateBody = z.infer<typeof momentCreateBodySchema>;

@@ -50,6 +50,13 @@ import type {
   StartWatchCountdown,
 } from '@/modules/couples/application/use-cases/watch-party';
 import type {
+  AnswerTrivia,
+  GetTrivia,
+  NextTrivia,
+  ResetTrivia,
+  StartTriviaRound,
+} from '@/modules/couples/application/use-cases/trivia';
+import type {
   CreateCapsule,
   DeleteCapsule,
   GetCapsules,
@@ -75,6 +82,7 @@ import type {
   MomentParams,
   DecisionIdeaParams,
   DecisionTitleBody,
+  TriviaAnswerBody,
   WatchReadyBody,
   WatchShowBody,
   DistanceBody,
@@ -126,6 +134,11 @@ export class CoupleController {
       setWatchReady?: SetWatchReady;
       startWatchCountdown?: StartWatchCountdown;
       resetWatchParty?: ResetWatchParty;
+      getTrivia?: GetTrivia;
+      startTriviaRound?: StartTriviaRound;
+      answerTrivia?: AnswerTrivia;
+      nextTrivia?: NextTrivia;
+      resetTrivia?: ResetTrivia;
       getCapsules?: GetCapsules;
       createCapsule?: CreateCapsule;
       openCapsule?: OpenCapsule;
@@ -476,6 +489,48 @@ export class CoupleController {
     sendSuccess(res, { message: 'Watch party reset successfully', data: view });
   };
 
+  triviaView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTrivia().getTrivia.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Trivia fetched successfully', data: view });
+  };
+
+  startTrivia = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTrivia().startTriviaRound.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Trivia round started successfully', data: view });
+  };
+
+  answerTrivia = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as TriviaAnswerBody;
+    const view = await this.requireTrivia().answerTrivia.execute({
+      userId: auth.userId,
+      optionIndex: body.optionIndex,
+    });
+    sendSuccess(res, { message: 'Trivia answer saved successfully', data: view });
+  };
+
+  nextTrivia = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTrivia().nextTrivia.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Trivia advanced successfully', data: view });
+  };
+
+  resetTrivia = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTrivia().resetTrivia.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Trivia reset successfully', data: view });
+  };
+
   capsuleView = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
     const view = await this.requireCapsules().getCapsules.execute({
@@ -689,6 +744,27 @@ export class CoupleController {
       setWatchReady,
       startWatchCountdown,
       resetWatchParty,
+    };
+  }
+
+  private requireTrivia(): {
+    getTrivia: GetTrivia;
+    startTriviaRound: StartTriviaRound;
+    answerTrivia: AnswerTrivia;
+    nextTrivia: NextTrivia;
+    resetTrivia: ResetTrivia;
+  } {
+    const { getTrivia, startTriviaRound, answerTrivia, nextTrivia, resetTrivia } =
+      this.dependencies;
+    if (!getTrivia || !startTriviaRound || !answerTrivia || !nextTrivia || !resetTrivia) {
+      throw new NotFoundError('Couple trivia is not available');
+    }
+    return {
+      getTrivia,
+      startTriviaRound,
+      answerTrivia,
+      nextTrivia,
+      resetTrivia,
     };
   }
 

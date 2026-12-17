@@ -25,7 +25,9 @@ export class GetAppConfig {
           features.decisionRoulette ||
           features.timeCapsules ||
           features.specialMoments ||
-          features.watchParty,
+          features.watchParty ||
+          features.walkieTalkie ||
+          features.coupleTrivia,
         path: this.dependencies.realtimePath,
       },
       vinyl: features.vinylRecords ? this.dependencies.vinylLimits : null,

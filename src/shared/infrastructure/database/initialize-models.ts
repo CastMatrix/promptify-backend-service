@@ -23,6 +23,7 @@ import { initDecisionModels } from '@/modules/couples/infrastructure/persistence
 import { initCapsuleModels } from '@/modules/couples/infrastructure/persistence/models/capsule.model';
 import { initMomentModels } from '@/modules/couples/infrastructure/persistence/models/moment.model';
 import { initWatchPartyModels } from '@/modules/couples/infrastructure/persistence/models/watch-party.model';
+import { initTriviaModels } from '@/modules/couples/infrastructure/persistence/models/trivia.model';
 import { initChatModels } from '@/modules/couples/infrastructure/persistence/models/chat.model';
 import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
 import { initVinylModels } from '@/modules/vinyl/infrastructure/persistence/models/vinyl.model';
@@ -44,6 +45,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initCapsuleModels(sequelize);
   initMomentModels(sequelize);
   initWatchPartyModels(sequelize);
+  initTriviaModels(sequelize);
   initChatModels(sequelize);
   initSpotifyModels(sequelize);
   initVinylModels(sequelize);

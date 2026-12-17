@@ -45,6 +45,8 @@ describe('feature flags', () => {
       timeCapsules: true,
       specialMoments: true,
       watchParty: true,
+      walkieTalkie: true,
+      coupleTrivia: true,
     });
     expect(config.storage).toEqual({ driver: 'local', directory: 'storage' });
   });
@@ -89,6 +91,8 @@ describe('feature flags', () => {
         timeCapsules: false,
         specialMoments: false,
         watchParty: false,
+        walkieTalkie: false,
+        coupleTrivia: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -108,6 +112,8 @@ describe('feature flags', () => {
         timeCapsules: false,
         specialMoments: false,
         watchParty: false,
+        walkieTalkie: false,
+        coupleTrivia: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -126,6 +132,8 @@ describe('feature flags', () => {
         timeCapsules: false,
         specialMoments: false,
         watchParty: false,
+        walkieTalkie: false,
+        coupleTrivia: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,

@@ -32,6 +32,7 @@ import {
   moodBodySchema,
   reactionBodySchema,
   snapUploadBodySchema,
+  triviaAnswerBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
@@ -117,6 +118,15 @@ export function createCoupleRouter(input: {
     '/current/watch-party/reset',
     asyncHandler(input.controller.resetWatchParty),
   );
+  router.get('/current/trivia', asyncHandler(input.controller.triviaView));
+  router.post('/current/trivia/start', asyncHandler(input.controller.startTrivia));
+  router.post(
+    '/current/trivia/answer',
+    validate({ body: triviaAnswerBodySchema }),
+    asyncHandler(input.controller.answerTrivia),
+  );
+  router.post('/current/trivia/next', asyncHandler(input.controller.nextTrivia));
+  router.post('/current/trivia/reset', asyncHandler(input.controller.resetTrivia));
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
     '/current/capsules',

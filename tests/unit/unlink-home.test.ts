@@ -10,6 +10,7 @@ import type {
   MomentRepository,
 } from '@/modules/couples/domain/repositories/moment-repository';
 import type { WatchPartyRepository } from '@/modules/couples/domain/repositories/watch-party-repository';
+import type { TriviaSessionRepository } from '@/modules/couples/domain/repositories/trivia-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -73,6 +74,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedMomentHomes: string[] = [];
   const deletedOccasionHomes: string[] = [];
   const deletedWatchPartyHomes: string[] = [];
+  const deletedTriviaHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -126,6 +128,11 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedWatchPartyHomes.push(homeId);
       },
     } as unknown as WatchPartyRepository,
+    triviaSessions: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedTriviaHomes.push(homeId);
+      },
+    } as unknown as TriviaSessionRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -158,6 +165,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedMomentHomes,
     deletedOccasionHomes,
     deletedWatchPartyHomes,
+    deletedTriviaHomes,
     sent,
     notifications,
     enqueued,
@@ -180,6 +188,7 @@ describe('UnlinkHome', () => {
     expect(rig.deletedMomentHomes).toEqual([HOME_ID]);
     expect(rig.deletedOccasionHomes).toEqual([HOME_ID]);
     expect(rig.deletedWatchPartyHomes).toEqual([HOME_ID]);
+    expect(rig.deletedTriviaHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

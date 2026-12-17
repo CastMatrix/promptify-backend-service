@@ -109,6 +109,10 @@ import {
   MomentViews,
 } from '@/modules/couples/application/use-cases/moment';
 import {
+  RelayWalkieSignal,
+  SetWalkiePresence,
+} from '@/modules/couples/application/use-cases/walkie';
+import {
   GetWatchParty,
   ResetWatchParty,
   SetWatchReady,
@@ -116,10 +120,22 @@ import {
   StartWatchCountdown,
   WatchPartyViews,
 } from '@/modules/couples/application/use-cases/watch-party';
+import {
+  AnswerTrivia,
+  GetTrivia,
+  NextTrivia,
+  ResetTrivia,
+  StartTriviaRound,
+  TriviaViews,
+} from '@/modules/couples/application/use-cases/trivia';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
 import { SequelizeWatchPartyRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-watch-party.repository';
+import {
+  SequelizeTriviaQuestionRepository,
+  SequelizeTriviaSessionRepository,
+} from '@/modules/couples/infrastructure/persistence/repositories/sequelize-trivia.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import {
   SequelizeCustomOccasionRepository,
@@ -128,6 +144,7 @@ import {
 import { NominatimGeocoder } from '@/modules/couples/infrastructure/adapters/nominatim-geocoder';
 import { LocationGateway } from '@/modules/couples/presentation/realtime/location.gateway';
 import { BatteryGateway } from '@/modules/couples/presentation/realtime/battery.gateway';
+import { WalkieGateway } from '@/modules/couples/presentation/realtime/walkie.gateway';
 import { SendHaptic } from '@/modules/couples/application/use-cases/haptic';
 import { HapticGateway } from '@/modules/couples/presentation/realtime/haptic.gateway';
 import { SequelizeChatRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-chat.repository';
@@ -221,6 +238,8 @@ export interface AppContainer {
   locationGateway: LocationGateway | null;
   /** Null when BATTERY_TOGETHER_ENABLED is false. */
   batteryGateway: BatteryGateway | null;
+  /** Null when WALKIE_TALKIE_ENABLED is false. */
+  walkieGateway: WalkieGateway | null;
   /** Always constructed; registered whenever the realtime server attaches. */
   hapticGateway: HapticGateway;
   /** Always constructed; registered whenever the realtime server attaches. */
@@ -386,6 +405,7 @@ export async function createContainer(
   let stopLocationSharing: StopSharing | undefined;
   let getPartnerWeather: GetPartnerWeather | undefined;
   let batteryGateway: BatteryGateway | null = null;
+  let walkieGateway: WalkieGateway | null = null;
   let getBatteryView: GetBatteryView | undefined;
   let reportBattery: UpdateBattery | undefined;
   let getDecisionView: GetDecisionView | undefined;
@@ -409,6 +429,11 @@ export async function createContainer(
   let setWatchReady: SetWatchReady | undefined;
   let startWatchCountdown: StartWatchCountdown | undefined;
   let resetWatchParty: ResetWatchParty | undefined;
+  let getTrivia: GetTrivia | undefined;
+  let startTriviaRound: StartTriviaRound | undefined;
+  let answerTrivia: AnswerTrivia | undefined;
+  let nextTrivia: NextTrivia | undefined;
+  let resetTrivia: ResetTrivia | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
@@ -416,6 +441,8 @@ export async function createContainer(
   const momentsRepo = new SequelizeMomentRepository(sequelize);
   const occasionsRepo = new SequelizeCustomOccasionRepository(sequelize);
   const watchParties = new SequelizeWatchPartyRepository(sequelize);
+  const triviaQuestions = new SequelizeTriviaQuestionRepository();
+  const triviaSessions = new SequelizeTriviaSessionRepository();
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -460,6 +487,13 @@ export async function createContainer(
     getBatteryView = new GetBatteryView({ views: batteryViews });
     batteryGateway = new BatteryGateway({ updateBattery: reportBattery });
   }
+  if (config.features.walkieTalkie) {
+    const walkieDeps = { couples, publisher: realtime };
+    walkieGateway = new WalkieGateway({
+      setPresence: new SetWalkiePresence(walkieDeps),
+      relaySignal: new RelayWalkieSignal(walkieDeps),
+    });
+  }
   if (config.features.decisionRoulette) {
     const decisionViews = new DecisionViews({ decisions, couples });
     const decisionDeps = { decisions, views: decisionViews, publisher: realtime };
@@ -479,6 +513,20 @@ export async function createContainer(
     setWatchReady = new SetWatchReady(watchPartyDeps);
     startWatchCountdown = new StartWatchCountdown(watchPartyDeps);
     resetWatchParty = new ResetWatchParty(watchPartyDeps);
+  }
+  if (config.features.coupleTrivia) {
+    const triviaViews = new TriviaViews({ sessions: triviaSessions, couples });
+    const triviaDeps = {
+      sessions: triviaSessions,
+      questions: triviaQuestions,
+      views: triviaViews,
+      publisher: realtime,
+    };
+    getTrivia = new GetTrivia({ views: triviaViews });
+    startTriviaRound = new StartTriviaRound(triviaDeps);
+    answerTrivia = new AnswerTrivia(triviaDeps);
+    nextTrivia = new NextTrivia(triviaDeps);
+    resetTrivia = new ResetTrivia(triviaDeps);
   }
   if (config.features.timeCapsules) {
     const capsuleViews = new CapsuleViews({
@@ -545,6 +593,7 @@ export async function createContainer(
       moments: momentsRepo,
       occasions: occasionsRepo,
       watchParties,
+      triviaSessions,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -601,6 +650,11 @@ export async function createContainer(
     setWatchReady,
     startWatchCountdown,
     resetWatchParty,
+    getTrivia,
+    startTriviaRound,
+    answerTrivia,
+    nextTrivia,
+    resetTrivia,
     getCapsules,
     createCapsule,
     openCapsule,
@@ -760,6 +814,7 @@ export async function createContainer(
     vinylGateway,
     locationGateway,
     batteryGateway,
+    walkieGateway,
     hapticGateway,
     chatGateway,
     objectStorage,

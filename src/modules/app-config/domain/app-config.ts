@@ -8,6 +8,8 @@ export interface FeatureFlags {
   timeCapsules: boolean;
   specialMoments: boolean;
   watchParty: boolean;
+  walkieTalkie: boolean;
+  coupleTrivia: boolean;
 }
 
 export interface VinylLimits {
