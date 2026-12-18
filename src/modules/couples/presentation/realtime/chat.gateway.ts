@@ -58,6 +58,9 @@ export class ChatGateway {
         userId,
         bodyText: parsed.body,
         clientId: parsed.clientId ?? null,
+        mediaType: parsed.mediaType,
+        mediaKey: parsed.mediaKey,
+        voiceDurationMs: parsed.voiceDurationMs,
       });
     });
 

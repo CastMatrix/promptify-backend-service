@@ -175,6 +175,7 @@ function makeRig(options: { home: HomeRecord | null; partnerOnline: boolean }) {
       },
     },
     presence: { isOnline: async () => online },
+    resolveMediaUrl: async (key: string) => `https://media.test/${key}`,
     notifier: {
       notify: async (userId: string, notification: unknown) => {
         notifications.push({ userId, notification });
@@ -432,5 +433,167 @@ describe('edit and delete', () => {
     const history = await rig.list.execute({ userId: USER_B });
     expect(history.messages[0]).toMatchObject({ deleted: true, body: '' });
     expect(history.unreadCount).toBe(0);
+  });
+});
+
+describe('media messages', () => {
+  const photoKey = `vinyl/${HOME_ID}/chat-photo/44444444-4444-4444-8444-444444444444.jpg`;
+  const voiceKey = `vinyl/${HOME_ID}/voice-note/66666666-6666-4666-8666-666666666666.m4a`;
+
+  it('sends a photo with an empty caption and a signed url', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: true });
+    const result = await rig.send.execute({
+      userId: USER_A,
+      bodyText: '',
+      clientId: 'c-photo',
+      mediaType: 'photo',
+      mediaKey: photoKey,
+      now: NOW,
+    });
+    expect(result.message.body).toBe('');
+    expect(result.message.mediaType).toBe('photo');
+    expect(result.message.mediaUrl).toBe(`https://media.test/${photoKey}`);
+    expect(result.message.voiceDurationMs).toBeNull();
+
+    const history = await rig.list.execute({ userId: USER_B });
+    expect(history.messages[0]?.mediaType).toBe('photo');
+    expect(history.messages[0]?.mediaUrl).toBe(`https://media.test/${photoKey}`);
+  });
+
+  it('keeps the caption and previews photos in offline pushes', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: false });
+    const result = await rig.send.execute({
+      userId: USER_A,
+      bodyText: '  sunset  ',
+      clientId: 'c-photo-2',
+      mediaType: 'photo',
+      mediaKey: photoKey,
+      now: NOW,
+    });
+    expect(result.message.body).toBe('sunset');
+    expect(rig.notifications).toEqual([
+      expect.objectContaining({
+        notification: expect.objectContaining({ body: 'sunset' }),
+      }),
+    ]);
+  });
+
+  it('announces caption-less photos in offline pushes', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: false });
+    await rig.send.execute({
+      userId: USER_A,
+      bodyText: '',
+      clientId: 'c-photo-3',
+      mediaType: 'photo',
+      mediaKey: photoKey,
+      now: NOW,
+    });
+    expect(rig.notifications[0]?.notification).toMatchObject({ body: '📷 Photo' });
+  });
+
+  it('sends a voice note with its duration', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: false });
+    const result = await rig.send.execute({
+      userId: USER_A,
+      bodyText: undefined,
+      clientId: 'c-voice',
+      mediaType: 'voice',
+      mediaKey: voiceKey,
+      voiceDurationMs: 5000,
+      now: NOW,
+    });
+    expect(result.message.mediaType).toBe('voice');
+    expect(result.message.voiceDurationMs).toBe(5000);
+    expect(rig.notifications[0]?.notification).toMatchObject({ body: '🎙️ Voice message' });
+  });
+
+  it('rejects malformed media triples', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: true });
+    await expect(
+      rig.send.execute({
+        userId: USER_A,
+        bodyText: '',
+        mediaType: 'photo',
+        now: NOW,
+      }),
+    ).rejects.toThrow(/media upload key is required/i);
+
+    await expect(
+      rig.send.execute({
+        userId: USER_A,
+        bodyText: '',
+        mediaType: 'voice',
+        mediaKey: voiceKey,
+        voiceDurationMs: 100,
+        now: NOW,
+      }),
+    ).rejects.toThrow(/Voice duration/);
+
+    await expect(
+      rig.send.execute({
+        userId: USER_A,
+        bodyText: '',
+        mediaKey: photoKey,
+        now: NOW,
+      }),
+    ).rejects.toThrow(/requires a mediaType/);
+  });
+
+  it('rejects media keys that belong to another home', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: true });
+    const foreignKey =
+      'vinyl/55555555-5555-4555-8555-555555555555/chat-photo/44444444-4444-4444-8444-444444444444.jpg';
+    await expect(
+      rig.send.execute({
+        userId: USER_A,
+        bodyText: '',
+        clientId: 'c-foreign',
+        mediaType: 'photo',
+        mediaKey: foreignKey,
+        now: NOW,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(rig.chats.messages).toHaveLength(0);
+  });
+
+  it('cannot edit a photo or voice message', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: true });
+    const sentMessage = await rig.send.execute({
+      userId: USER_A,
+      bodyText: '',
+      clientId: 'c-photo-4',
+      mediaType: 'photo',
+      mediaKey: photoKey,
+      now: NOW,
+    });
+    await expect(
+      rig.edit.execute({
+        userId: USER_A,
+        messageId: sentMessage.message.id,
+        bodyText: 'caption',
+        now: at(1000),
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('hides the attachment after deletion', async () => {
+    const rig = makeRig({ home: linkedHome, partnerOnline: true });
+    const sentMessage = await rig.send.execute({
+      userId: USER_A,
+      bodyText: '',
+      clientId: 'c-voice-2',
+      mediaType: 'voice',
+      mediaKey: voiceKey,
+      voiceDurationMs: 3000,
+      now: NOW,
+    });
+    const tombstone = await rig.remove.execute({
+      userId: USER_A,
+      messageId: sentMessage.message.id,
+      now: at(1000),
+    });
+    expect(tombstone.mediaUrl).toBeNull();
+    expect(tombstone.mediaType).toBeNull();
+    expect(tombstone.voiceDurationMs).toBeNull();
   });
 });

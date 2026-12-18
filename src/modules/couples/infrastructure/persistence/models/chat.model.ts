@@ -20,6 +20,9 @@ export interface ChatMessageRow {
   senderId: string;
   clientId: string | null;
   body: string;
+  mediaKey: string | null;
+  mediaType: string | null;
+  voiceDurationMs: number | null;
   deliveredAt: Date | null;
   editedAt: Date | null;
   deletedAt: Date | null;
@@ -33,6 +36,9 @@ export class ChatMessageModel extends Model<ChatMessageRow> {
   declare senderId: string;
   declare clientId: string | null;
   declare body: string;
+  declare mediaKey: string | null;
+  declare mediaType: string | null;
+  declare voiceDurationMs: number | null;
   declare deliveredAt: Date | null;
   declare editedAt: Date | null;
   declare deletedAt: Date | null;
@@ -78,6 +84,9 @@ export function initChatModels(sequelize: Sequelize): void {
       senderId: { type: DataTypes.UUID, allowNull: false, field: 'sender_id' },
       clientId: { type: DataTypes.STRING(100), allowNull: true, field: 'client_id' },
       body: { type: DataTypes.TEXT, allowNull: false },
+      mediaKey: { type: DataTypes.STRING(512), allowNull: true, field: 'media_key' },
+      mediaType: { type: DataTypes.STRING(16), allowNull: true, field: 'media_type' },
+      voiceDurationMs: { type: DataTypes.INTEGER, allowNull: true, field: 'voice_duration_ms' },
       deliveredAt: { type: DataTypes.DATE, allowNull: true, field: 'delivered_at' },
       editedAt: { type: DataTypes.DATE, allowNull: true, field: 'edited_at' },
       deletedAt: { type: DataTypes.DATE, allowNull: true, field: 'deleted_at' },

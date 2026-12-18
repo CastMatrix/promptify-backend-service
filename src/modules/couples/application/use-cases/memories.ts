@@ -242,7 +242,7 @@ export class CreateSnapUpload {
     userId: string;
     contentType: string;
     sizeBytes: number;
-    purpose?: 'snap-photo' | 'voice-note';
+    purpose?: 'snap-photo' | 'chat-photo' | 'voice-note';
   }): Promise<UploadTicket> {
     const storage = this.dependencies.storage;
     if (!storage) {

@@ -7,6 +7,7 @@ export type MediaPurpose =
   | 'reveal-photo'
   | 'avatar-photo'
   | 'snap-photo'
+  | 'chat-photo'
   | 'voice-note'
   | 'capsule-video';
 

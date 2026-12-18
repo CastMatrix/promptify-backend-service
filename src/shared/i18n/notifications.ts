@@ -14,6 +14,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'Your partner',
       'chat.received': '{{name}} sent you a message',
+      'chat.photoPreview': '📷 Photo',
+      'chat.voicePreview': '🎙️ Voice message',
       'record.received.title': '{{name}} sent you a record',
       'record.received.body': '"{{title}}" is waiting on your turntable.',
       'record.playing.title': '{{name}} is playing a record for you',
@@ -52,6 +54,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'உங்கள் துணைவர்',
       'chat.received': '{{name}} உங்களுக்கு ஒரு செய்தி அனுப்பினார்',
+      'chat.photoPreview': '📷 புகைப்படம்',
+      'chat.voicePreview': '🎙️ குரல் செய்தி',
       'record.received.title': '{{name}} உங்களுக்கு ஒரு பதிவை அனுப்பினார்',
       'record.received.body': '"{{title}}" உங்கள் டர்ன்டேபிளில் காத்திருக்கிறது.',
       'record.playing.title': '{{name}} உங்களுக்காக ஒரு பதிவை இசைக்கிறார்',
@@ -90,6 +94,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'आपके साथी',
       'chat.received': '{{name}} ने आपको एक संदेश भेजा',
+      'chat.photoPreview': '📷 फोटो',
+      'chat.voicePreview': '🎙️ वॉयस मैसेज',
       'record.received.title': '{{name}} ने आपको एक रिकॉर्ड भेजा',
       'record.received.body': '"{{title}}" आपके टर्नटेबल पर इंतज़ार कर रहा है।',
       'record.playing.title': '{{name}} आपके लिए एक रिकॉर्ड बजा रहे हैं',
@@ -128,6 +134,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'Tu pareja',
       'chat.received': '{{name}} te envió un mensaje',
+      'chat.photoPreview': '📷 Foto',
+      'chat.voicePreview': '🎙️ Mensaje de voz',
       'record.received.title': '{{name}} te envió un disco',
       'record.received.body': '"{{title}}" está esperando en tu tocadiscos.',
       'record.playing.title': '{{name}} está reproduciendo un disco para ti',
@@ -167,6 +175,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'നിങ്ങളുടെ പങ്കാളി',
       'chat.received': '{{name}} നിങ്ങൾക്ക് ഒരു സന്ദേശം അയച്ചു',
+      'chat.photoPreview': '📷 ഫോട്ടോ',
+      'chat.voicePreview': '🎙️ ശബ്ദ സന്ദേശം',
       'record.received.title': '{{name}} നിങ്ങൾക്ക് ഒരു റെക്കോർഡ് അയച്ചു',
       'record.received.body': '"{{title}}" നിങ്ങളുടെ ടേൺടേബിളിൽ കാത്തിരിക്കുന്നു.',
       'record.playing.title': '{{name}} നിങ്ങൾക്കായി ഒരു റെക്കോർഡ് പ്ലേ ചെയ്യുന്നു',
@@ -205,6 +215,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'మీ భాగస్వామి',
       'chat.received': '{{name}} మీకు ఒక సందేశం పంపారు',
+      'chat.photoPreview': '📷 ఫోటో',
+      'chat.voicePreview': '🎙️ వాయిస్ సందేశం',
       'record.received.title': '{{name}} మీకు ఒక రికార్డును పంపారు',
       'record.received.body': '"{{title}}" మీ టర్న్‌టేబుల్‌పై వేచి ఉంది.',
       'record.playing.title': '{{name}} మీ కోసం ఒక రికార్డును ప్లే చేస్తున్నారు',
@@ -243,6 +255,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'ನಿಮ್ಮ ಸಂಗಾತಿ',
       'chat.received': '{{name}} ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿದ್ದಾರೆ',
+      'chat.photoPreview': '📷 ಫೋಟೋ',
+      'chat.voicePreview': '🎙️ ಧ್ವನಿ ಸಂದೇಶ',
       'record.received.title': '{{name}} ನಿಮಗೆ ರೆಕಾರ್ಡ್ ಕಳುಹಿಸಿದ್ದಾರೆ',
       'record.received.body': '"{{title}}" ನಿಮ್ಮ ಟರ್ನ್‌ಟೇಬಲ್‌ನಲ್ಲಿ ಕಾಯುತ್ತಿದೆ.',
       'record.playing.title': '{{name}} ನಿಮಗಾಗಿ ರೆಕಾರ್ಡ್ ಪ್ಲೇ ಮಾಡುತ್ತಿದ್ದಾರೆ',
@@ -281,6 +295,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': '你的伴侣',
       'chat.received': '{{name}} 给你发了一条消息',
+      'chat.photoPreview': '📷 照片',
+      'chat.voicePreview': '🎙️ 语音消息',
       'record.received.title': '{{name}} 给你寄了一张唱片',
       'record.received.body': '"{{title}}" 正在你的唱机上等着。',
       'record.playing.title': '{{name}} 正在为你播放一张唱片',
@@ -319,6 +335,8 @@ const resources = {
     notifications: {
       'fallback.partnerName': 'パートナー',
       'chat.received': '{{name}} さんからメッセージが届きました',
+      'chat.photoPreview': '📷 写真',
+      'chat.voicePreview': '🎙️ ボイスメッセージ',
       'record.received.title': '{{name}} さんがレコードを送ってくれました',
       'record.received.body': '「{{title}}」がターンテーブルで待っています。',
       'record.playing.title': '{{name}} さんがあなたの為にレコードを再生中',

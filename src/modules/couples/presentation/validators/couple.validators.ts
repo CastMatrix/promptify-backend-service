@@ -64,7 +64,7 @@ export const snapUploadBodySchema = z
   .object({
     contentType: z.string().trim().min(3).max(100),
     sizeBytes: z.number().int().min(1).max(MAX_AUDIO_BYTES),
-    purpose: z.enum(['snap-photo', 'voice-note']).optional(),
+    purpose: z.enum(['snap-photo', 'chat-photo', 'voice-note']).optional(),
   })
   .strict();
 
@@ -328,8 +328,11 @@ const chatBodyText = z.string().trim().min(1).max(4000);
 /** REST body for sending a chat message. The recipient is derived from the linked home. */
 export const chatSendBodySchema = z
   .object({
-    body: chatBodyText,
+    body: z.string().trim().max(4000).optional(),
     clientId: z.string().min(1).max(100).optional(),
+    mediaKey: z.string().trim().min(1).max(512).optional(),
+    mediaType: z.enum(['photo', 'voice']).optional(),
+    voiceDurationMs: z.number().int().min(800).max(600_000).optional(),
   })
   .strict();
 export type ChatSendBody = z.infer<typeof chatSendBodySchema>;
@@ -359,8 +362,11 @@ export type ChatMessageParams = z.infer<typeof chatMessageParamsSchema>;
 
 /** Socket payload for `chat:send`. */
 export const chatSendPayloadSchema = z.object({
-  body: z.string().min(1).max(4000),
+  body: z.string().min(1).max(4000).optional(),
   clientId: z.string().min(1).max(100).optional(),
+  mediaKey: z.string().min(1).max(512).optional(),
+  mediaType: z.enum(['photo', 'voice']).optional(),
+  voiceDurationMs: z.number().int().min(800).max(600_000).optional(),
 });
 
 /** Socket payload for `chat:mark-read`. */

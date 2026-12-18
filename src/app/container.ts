@@ -673,6 +673,7 @@ export async function createContainer(
     publisher: realtime,
     presence: realtime,
     notifier: pushNotifications,
+    resolveMediaUrl: resolveAvatarUrl,
   };
   const sendChatMessage = new SendChatMessage(chatDeps);
   const markChatRead = new MarkChatRead(chatDeps);

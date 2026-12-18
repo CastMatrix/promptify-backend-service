@@ -9,10 +9,13 @@ import type { UnitOfWork } from '@/shared/application/interfaces/unit-of-work';
 import {
   CHAT_RULES,
   normalizeChatBody,
+  normalizeChatMedia,
   truncatePreview,
+  type ChatMediaType,
   type ChatMessageRecord,
   type ConversationRecord,
 } from '@/modules/couples/domain/chat';
+import { mediaKeyBelongsTo } from '@/modules/vinyl/domain/media-key';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { ChatRepository } from '@/modules/couples/domain/repositories/chat-repository';
 import { partnerIdOf, type HomeRecord } from '@/modules/couples/domain/types';
@@ -45,6 +48,7 @@ interface ChatDeps {
   publisher: RealtimePublisher;
   presence: PresenceReader;
   notifier: PartnerNotifier;
+  resolveMediaUrl?: (key: string) => Promise<string | null>;
 }
 
 export interface ChatMessageView {
@@ -53,6 +57,9 @@ export interface ChatMessageView {
   senderId: string;
   clientId: string | null;
   body: string;
+  mediaUrl: string | null;
+  mediaType: ChatMediaType | null;
+  voiceDurationMs: number | null;
   delivered: boolean;
   read: boolean;
   edited: boolean;
@@ -119,24 +126,32 @@ function validBody(value: unknown): string {
   return text;
 }
 
-function presentMessage(
+async function presentMessage(
   record: ChatMessageRecord,
   viewerId: string,
   readByViewer: ReadonlySet<string>,
   readByPartner: ReadonlySet<string>,
-): ChatMessageView {
+  resolveMediaUrl?: (key: string) => Promise<string | null>,
+): Promise<ChatMessageView> {
   const deleted = record.deletedAt !== null;
   const read = deleted
     ? false
     : record.senderId === viewerId
       ? readByPartner.has(record.id)
       : readByViewer.has(record.id);
+  const mediaUrl =
+    !deleted && record.mediaKey && resolveMediaUrl
+      ? await resolveMediaUrl(record.mediaKey)
+      : null;
   return {
     id: record.id,
     conversationId: record.conversationId,
     senderId: record.senderId,
     clientId: record.clientId,
     body: record.body,
+    mediaUrl,
+    mediaType: deleted ? null : record.mediaType,
+    voiceDurationMs: deleted ? null : record.voiceDurationMs,
     delivered: record.deliveredAt !== null,
     read,
     edited: record.editedAt !== null,
@@ -194,11 +209,41 @@ export class SendChatMessage {
     userId: string;
     bodyText: unknown;
     clientId?: string | null;
+    mediaType?: unknown;
+    mediaKey?: unknown;
+    voiceDurationMs?: unknown;
     now?: Date;
   }): Promise<SendChatMessageResult> {
-    const text = validBody(input.bodyText);
+    const media = normalizeChatMedia(input);
+    let text: string;
+    if (media.mediaType) {
+      // With an attachment the body is just the caption and may be empty.
+      const caption = typeof input.bodyText === 'string' ? input.bodyText.trim() : '';
+      if (caption.length > CHAT_RULES.maxBodyLength) {
+        throw new ValidationError('Request validation failed', [
+          {
+            path: 'body.body',
+            message: `Message must be at most ${CHAT_RULES.maxBodyLength} characters`,
+          },
+        ]);
+      }
+      text = caption;
+    } else {
+      text = validBody(input.bodyText);
+    }
     const now = input.now ?? new Date();
     const { home, partnerId } = await requireLinkedHome(this.dependencies.couples, input.userId);
+    if (media.mediaType && media.mediaKey) {
+      const purpose = media.mediaType === 'photo' ? 'chat-photo' : 'voice-note';
+      if (!mediaKeyBelongsTo(media.mediaKey, home.id, purpose)) {
+        throw new ValidationError('Request validation failed', [
+          {
+            path: 'body.mediaKey',
+            message: `Expected a ${purpose} upload for this home`,
+          },
+        ]);
+      }
+    }
     const partnerOnline = await this.dependencies.presence.isOnline(partnerId);
     const clientId = input.clientId ?? null;
 
@@ -225,6 +270,9 @@ export class SendChatMessage {
         senderId: input.userId,
         clientId,
         body: text,
+        mediaKey: media.mediaKey,
+        mediaType: media.mediaType,
+        voiceDurationMs: media.voiceDurationMs,
         deliveredAt: partnerOnline ? now : null,
         editedAt: null,
         deletedAt: null,
@@ -243,10 +291,23 @@ export class SendChatMessage {
           partnerId,
         )
       : { mine: new Set<string>(), partner: new Set<string>() };
-    const forSender = presentMessage(outcome.record, input.userId, sets.mine, sets.partner);
+    const resolveMediaUrl = this.dependencies.resolveMediaUrl;
+    const forSender = await presentMessage(
+      outcome.record,
+      input.userId,
+      sets.mine,
+      sets.partner,
+      resolveMediaUrl,
+    );
 
     if (!outcome.duplicate) {
-      const forPartner = presentMessage(outcome.record, partnerId, sets.partner, sets.mine);
+      const forPartner = await presentMessage(
+        outcome.record,
+        partnerId,
+        sets.partner,
+        sets.mine,
+        resolveMediaUrl,
+      );
       this.dependencies.publisher.toUser(partnerId, CHAT_RECEIVED_EVENT, forPartner);
       this.dependencies.publisher.toUser(input.userId, CHAT_RECEIVED_EVENT, forSender);
       if (outcome.record.deliveredAt === null) {
@@ -256,7 +317,12 @@ export class SendChatMessage {
         const senderName = sender?.displayName ?? notificationText(locale, 'fallback.partnerName');
         await this.dependencies.notifier.notify(partnerId, {
           title: notificationText(locale, 'chat.received', { name: senderName }),
-          body: truncatePreview(text),
+          body: text
+            ? truncatePreview(text)
+            : notificationText(
+                locale,
+                media.mediaType === 'photo' ? 'chat.photoPreview' : 'chat.voicePreview',
+              ),
           data: { route: 'Chat' },
         });
       }
@@ -308,7 +374,17 @@ export class ListChatMessages {
     const sets = await readSets(this.dependencies.chats, conversation.id, input.userId, partnerId);
     const unreadCount = await this.dependencies.chats.unreadCount(conversation.id, input.userId);
     return {
-      messages: page.map((record) => presentMessage(record, input.userId, sets.mine, sets.partner)),
+      messages: await Promise.all(
+        page.map((record) =>
+          presentMessage(
+            record,
+            input.userId,
+            sets.mine,
+            sets.partner,
+            this.dependencies.resolveMediaUrl,
+          ),
+        ),
+      ),
       nextCursor: hasMore && page.length > 0 ? page[0]!.id : null,
       unreadCount,
     };
@@ -340,7 +416,15 @@ export class GetChatSummary {
     ]);
     return {
       conversationId: conversation.id,
-      lastMessage: latest ? presentMessage(latest, input.userId, sets.mine, sets.partner) : null,
+      lastMessage: latest
+        ? await presentMessage(
+            latest,
+            input.userId,
+            sets.mine,
+            sets.partner,
+            this.dependencies.resolveMediaUrl,
+          )
+        : null,
       unreadCount,
       ...base,
     };
@@ -422,6 +506,9 @@ export class EditChatMessage {
     if (message.deletedAt) {
       throw new ConflictError('This message was deleted');
     }
+    if (message.mediaType) {
+      throw new ConflictError('Photo and voice messages cannot be edited');
+    }
     if (now.getTime() - message.createdAt.getTime() > CHAT_RULES.editWindowMs) {
       throw new ConflictError('Messages can be edited within 15 minutes of sending');
     }
@@ -435,8 +522,21 @@ export class EditChatMessage {
       this.dependencies.chats.saveMessage(updated, ctx),
     );
     const sets = await readSets(this.dependencies.chats, conversation.id, input.userId, partnerId);
-    const forSender = presentMessage(updated, input.userId, sets.mine, sets.partner);
-    const forPartner = presentMessage(updated, partnerId, sets.partner, sets.mine);
+    const resolveMediaUrl = this.dependencies.resolveMediaUrl;
+    const forSender = await presentMessage(
+      updated,
+      input.userId,
+      sets.mine,
+      sets.partner,
+      resolveMediaUrl,
+    );
+    const forPartner = await presentMessage(
+      updated,
+      partnerId,
+      sets.partner,
+      sets.mine,
+      resolveMediaUrl,
+    );
     this.dependencies.publisher.toUser(partnerId, CHAT_EDITED_EVENT, forPartner);
     this.dependencies.publisher.toUser(input.userId, CHAT_EDITED_EVENT, forSender);
     return forSender;
@@ -466,7 +566,13 @@ export class DeleteChatMessage {
     }
     const sets = await readSets(this.dependencies.chats, conversation.id, input.userId, partnerId);
     if (message.deletedAt) {
-      return presentMessage(message, input.userId, sets.mine, sets.partner);
+      return presentMessage(
+        message,
+        input.userId,
+        sets.mine,
+        sets.partner,
+        this.dependencies.resolveMediaUrl,
+      );
     }
     const tombstone: ChatMessageRecord = {
       ...message,
@@ -485,6 +591,12 @@ export class DeleteChatMessage {
     };
     this.dependencies.publisher.toUser(partnerId, CHAT_DELETED_EVENT, payload);
     this.dependencies.publisher.toUser(input.userId, CHAT_DELETED_EVENT, payload);
-    return presentMessage(tombstone, input.userId, sets.mine, sets.partner);
+    return presentMessage(
+      tombstone,
+      input.userId,
+      sets.mine,
+      sets.partner,
+      this.dependencies.resolveMediaUrl,
+    );
   }
 }

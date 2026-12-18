@@ -58,6 +58,9 @@ export class ChatController {
       userId: auth.userId,
       bodyText: body.body,
       clientId: body.clientId ?? null,
+      mediaType: body.mediaType,
+      mediaKey: body.mediaKey,
+      voiceDurationMs: body.voiceDurationMs,
     });
     sendSuccess(res, {
       status: result.duplicate ? 200 : 201,
