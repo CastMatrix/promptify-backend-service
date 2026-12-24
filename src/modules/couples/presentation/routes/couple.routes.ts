@@ -33,6 +33,9 @@ import {
   reactionBodySchema,
   snapUploadBodySchema,
   triviaAnswerBodySchema,
+  telepathySubmitBodySchema,
+  scratchFoilBodySchema,
+  scratchPercentBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
@@ -127,6 +130,33 @@ export function createCoupleRouter(input: {
   );
   router.post('/current/trivia/next', asyncHandler(input.controller.nextTrivia));
   router.post('/current/trivia/reset', asyncHandler(input.controller.resetTrivia));
+  router.get('/current/telepathy', asyncHandler(input.controller.telepathyView));
+  router.post('/current/telepathy/start', asyncHandler(input.controller.startTelepathy));
+  router.post(
+    '/current/telepathy/submit',
+    validate({ body: telepathySubmitBodySchema }),
+    asyncHandler(input.controller.submitTelepathy),
+  );
+  router.post('/current/telepathy/next', asyncHandler(input.controller.nextTelepathy));
+  router.post('/current/telepathy/reset', asyncHandler(input.controller.resetTelepathy));
+  router.get('/current/scratch', asyncHandler(input.controller.scratchView));
+  router.post('/current/scratch/deal', asyncHandler(input.controller.dealScratch));
+  router.post(
+    '/current/scratch/progress',
+    validate({ body: scratchPercentBodySchema }),
+    asyncHandler(input.controller.reportScratchProgress),
+  );
+  router.post(
+    '/current/scratch/reveal',
+    validate({ body: scratchPercentBodySchema }),
+    asyncHandler(input.controller.revealScratch),
+  );
+  router.post(
+    '/current/scratch/foil',
+    validate({ body: scratchFoilBodySchema }),
+    asyncHandler(input.controller.setScratchFoil),
+  );
+  router.post('/current/scratch/reset', asyncHandler(input.controller.resetScratch));
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
     '/current/capsules',

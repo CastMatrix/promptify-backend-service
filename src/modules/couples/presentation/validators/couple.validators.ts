@@ -208,6 +208,21 @@ export const triviaAnswerBodySchema = z
   .object({ optionIndex: z.number().int().min(0).max(3) })
   .strict();
 
+/** REST body for locking in a telepathy entry: one short secret answer. */
+export const telepathySubmitBodySchema = z
+  .object({ entry: z.string().trim().min(1).max(60) })
+  .strict();
+
+/** REST body for scratch-off progress and reveal: the rubbed percent. */
+export const scratchPercentBodySchema = z
+  .object({ percent: z.number().int().min(0).max(100) })
+  .strict();
+
+/** REST body for picking the scratch-off foil colour. */
+export const scratchFoilBodySchema = z
+  .object({ foilTheme: z.enum(['gold', 'silver', 'rose']) })
+  .strict();
+
 /** Socket payload for `walkie:signal`: one WebRTC negotiation message to relay to the partner. */
 export const walkieSignalPayloadSchema = z.union([
   z.object({ type: z.literal('offer'), sdp: z.string().min(1).max(20_000) }).strict(),
@@ -297,6 +312,9 @@ export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
 export type WatchShowBody = z.infer<typeof watchShowBodySchema>;
 export type WatchReadyBody = z.infer<typeof watchReadyBodySchema>;
 export type TriviaAnswerBody = z.infer<typeof triviaAnswerBodySchema>;
+export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
+export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
+export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;
 export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
 export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;

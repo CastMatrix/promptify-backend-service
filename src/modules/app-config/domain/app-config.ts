@@ -10,6 +10,8 @@ export interface FeatureFlags {
   watchParty: boolean;
   walkieTalkie: boolean;
   coupleTrivia: boolean;
+  telepathy: boolean;
+  scratchOff: boolean;
 }
 
 export interface VinylLimits {

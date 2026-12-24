@@ -11,6 +11,8 @@ import type {
 } from '@/modules/couples/domain/repositories/moment-repository';
 import type { WatchPartyRepository } from '@/modules/couples/domain/repositories/watch-party-repository';
 import type { TriviaSessionRepository } from '@/modules/couples/domain/repositories/trivia-repository';
+import type { TelepathySessionRepository } from '@/modules/couples/domain/repositories/telepathy-repository';
+import type { ScratchSessionRepository } from '@/modules/couples/domain/repositories/scratch-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -75,6 +77,8 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedOccasionHomes: string[] = [];
   const deletedWatchPartyHomes: string[] = [];
   const deletedTriviaHomes: string[] = [];
+  const deletedTelepathyHomes: string[] = [];
+  const deletedScratchHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -133,6 +137,16 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedTriviaHomes.push(homeId);
       },
     } as unknown as TriviaSessionRepository,
+    telepathySessions: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedTelepathyHomes.push(homeId);
+      },
+    } as unknown as TelepathySessionRepository,
+    scratchSessions: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedScratchHomes.push(homeId);
+      },
+    } as unknown as ScratchSessionRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -166,6 +180,8 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedOccasionHomes,
     deletedWatchPartyHomes,
     deletedTriviaHomes,
+    deletedTelepathyHomes,
+    deletedScratchHomes,
     sent,
     notifications,
     enqueued,
@@ -189,6 +205,8 @@ describe('UnlinkHome', () => {
     expect(rig.deletedOccasionHomes).toEqual([HOME_ID]);
     expect(rig.deletedWatchPartyHomes).toEqual([HOME_ID]);
     expect(rig.deletedTriviaHomes).toEqual([HOME_ID]);
+    expect(rig.deletedTelepathyHomes).toEqual([HOME_ID]);
+    expect(rig.deletedScratchHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

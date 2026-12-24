@@ -57,6 +57,21 @@ import type {
   StartTriviaRound,
 } from '@/modules/couples/application/use-cases/trivia';
 import type {
+  GetTelepathy,
+  NextTelepathy,
+  ResetTelepathy,
+  StartTelepathy,
+  SubmitTelepathyEntry,
+} from '@/modules/couples/application/use-cases/telepathy';
+import type {
+  DealScratch,
+  GetScratch,
+  ReportScratchProgress,
+  ResetScratch,
+  RevealScratch,
+  SetScratchFoil,
+} from '@/modules/couples/application/use-cases/scratch';
+import type {
   CreateCapsule,
   DeleteCapsule,
   GetCapsules,
@@ -83,6 +98,9 @@ import type {
   DecisionIdeaParams,
   DecisionTitleBody,
   TriviaAnswerBody,
+  TelepathySubmitBody,
+  ScratchFoilBody,
+  ScratchPercentBody,
   WatchReadyBody,
   WatchShowBody,
   DistanceBody,
@@ -139,6 +157,17 @@ export class CoupleController {
       answerTrivia?: AnswerTrivia;
       nextTrivia?: NextTrivia;
       resetTrivia?: ResetTrivia;
+      getTelepathy?: GetTelepathy;
+      startTelepathy?: StartTelepathy;
+      submitTelepathy?: SubmitTelepathyEntry;
+      nextTelepathy?: NextTelepathy;
+      resetTelepathy?: ResetTelepathy;
+      getScratch?: GetScratch;
+      dealScratch?: DealScratch;
+      reportScratchProgress?: ReportScratchProgress;
+      revealScratch?: RevealScratch;
+      setScratchFoil?: SetScratchFoil;
+      resetScratch?: ResetScratch;
       getCapsules?: GetCapsules;
       createCapsule?: CreateCapsule;
       openCapsule?: OpenCapsule;
@@ -531,6 +560,102 @@ export class CoupleController {
     sendSuccess(res, { message: 'Trivia reset successfully', data: view });
   };
 
+  telepathyView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTelepathy().getTelepathy.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Telepathy fetched successfully', data: view });
+  };
+
+  startTelepathy = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTelepathy().startTelepathy.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Telepathy started successfully', data: view });
+  };
+
+  submitTelepathy = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as TelepathySubmitBody;
+    const view = await this.requireTelepathy().submitTelepathy.execute({
+      userId: auth.userId,
+      entry: body.entry,
+    });
+    sendSuccess(res, { message: 'Telepathy answer saved successfully', data: view });
+  };
+
+  nextTelepathy = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTelepathy().nextTelepathy.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Telepathy advanced successfully', data: view });
+  };
+
+  resetTelepathy = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireTelepathy().resetTelepathy.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Telepathy reset successfully', data: view });
+  };
+
+  scratchView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireScratch().getScratch.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Scratch card fetched successfully', data: view });
+  };
+
+  dealScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireScratch().dealScratch.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Scratch surprise dealt successfully', data: view });
+  };
+
+  reportScratchProgress = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchPercentBody;
+    const view = await this.requireScratch().reportScratchProgress.execute({
+      userId: auth.userId,
+      percent: body.percent,
+    });
+    sendSuccess(res, { message: 'Scratch progress saved successfully', data: view });
+  };
+
+  revealScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchPercentBody;
+    const view = await this.requireScratch().revealScratch.execute({
+      userId: auth.userId,
+      percent: body.percent,
+    });
+    sendSuccess(res, { message: 'Scratch surprise revealed successfully', data: view });
+  };
+
+  setScratchFoil = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchFoilBody;
+    const view = await this.requireScratch().setScratchFoil.execute({
+      userId: auth.userId,
+      foilTheme: body.foilTheme,
+    });
+    sendSuccess(res, { message: 'Scratch foil updated successfully', data: view });
+  };
+
+  resetScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireScratch().resetScratch.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Scratch card reset successfully', data: view });
+  };
+
   capsuleView = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
     const view = await this.requireCapsules().getCapsules.execute({
@@ -765,6 +890,68 @@ export class CoupleController {
       answerTrivia,
       nextTrivia,
       resetTrivia,
+    };
+  }
+
+  private requireTelepathy(): {
+    getTelepathy: GetTelepathy;
+    startTelepathy: StartTelepathy;
+    submitTelepathy: SubmitTelepathyEntry;
+    nextTelepathy: NextTelepathy;
+    resetTelepathy: ResetTelepathy;
+  } {
+    const {
+      getTelepathy,
+      startTelepathy,
+      submitTelepathy,
+      nextTelepathy,
+      resetTelepathy,
+    } = this.dependencies;
+    if (!getTelepathy || !startTelepathy || !submitTelepathy || !nextTelepathy || !resetTelepathy) {
+      throw new NotFoundError('Telepathy is not available');
+    }
+    return {
+      getTelepathy,
+      startTelepathy,
+      submitTelepathy,
+      nextTelepathy,
+      resetTelepathy,
+    };
+  }
+
+  private requireScratch(): {
+    getScratch: GetScratch;
+    dealScratch: DealScratch;
+    reportScratchProgress: ReportScratchProgress;
+    revealScratch: RevealScratch;
+    setScratchFoil: SetScratchFoil;
+    resetScratch: ResetScratch;
+  } {
+    const {
+      getScratch,
+      dealScratch,
+      reportScratchProgress,
+      revealScratch,
+      setScratchFoil,
+      resetScratch,
+    } = this.dependencies;
+    if (
+      !getScratch ||
+      !dealScratch ||
+      !reportScratchProgress ||
+      !revealScratch ||
+      !setScratchFoil ||
+      !resetScratch
+    ) {
+      throw new NotFoundError('Scratch-off is not available');
+    }
+    return {
+      getScratch,
+      dealScratch,
+      reportScratchProgress,
+      revealScratch,
+      setScratchFoil,
+      resetScratch,
     };
   }
 

@@ -128,6 +128,23 @@ import {
   StartTriviaRound,
   TriviaViews,
 } from '@/modules/couples/application/use-cases/trivia';
+import {
+  GetTelepathy,
+  NextTelepathy,
+  ResetTelepathy,
+  StartTelepathy,
+  SubmitTelepathyEntry,
+  TelepathyViews,
+} from '@/modules/couples/application/use-cases/telepathy';
+import {
+  DealScratch,
+  GetScratch,
+  ReportScratchProgress,
+  ResetScratch,
+  RevealScratch,
+  ScratchViews,
+  SetScratchFoil,
+} from '@/modules/couples/application/use-cases/scratch';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
@@ -136,6 +153,14 @@ import {
   SequelizeTriviaQuestionRepository,
   SequelizeTriviaSessionRepository,
 } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-trivia.repository';
+import {
+  SequelizeTelepathyPromptRepository,
+  SequelizeTelepathySessionRepository,
+} from '@/modules/couples/infrastructure/persistence/repositories/sequelize-telepathy.repository';
+import {
+  SequelizeScratchSessionRepository,
+  SequelizeScratchSurpriseRepository,
+} from '@/modules/couples/infrastructure/persistence/repositories/sequelize-scratch.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import {
   SequelizeCustomOccasionRepository,
@@ -434,6 +459,17 @@ export async function createContainer(
   let answerTrivia: AnswerTrivia | undefined;
   let nextTrivia: NextTrivia | undefined;
   let resetTrivia: ResetTrivia | undefined;
+  let getTelepathy: GetTelepathy | undefined;
+  let startTelepathy: StartTelepathy | undefined;
+  let submitTelepathy: SubmitTelepathyEntry | undefined;
+  let nextTelepathy: NextTelepathy | undefined;
+  let resetTelepathy: ResetTelepathy | undefined;
+  let getScratch: GetScratch | undefined;
+  let dealScratch: DealScratch | undefined;
+  let reportScratchProgress: ReportScratchProgress | undefined;
+  let revealScratch: RevealScratch | undefined;
+  let setScratchFoil: SetScratchFoil | undefined;
+  let resetScratch: ResetScratch | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
@@ -443,6 +479,10 @@ export async function createContainer(
   const watchParties = new SequelizeWatchPartyRepository(sequelize);
   const triviaQuestions = new SequelizeTriviaQuestionRepository();
   const triviaSessions = new SequelizeTriviaSessionRepository();
+  const telepathyPrompts = new SequelizeTelepathyPromptRepository();
+  const telepathySessions = new SequelizeTelepathySessionRepository();
+  const scratchSurprises = new SequelizeScratchSurpriseRepository();
+  const scratchSessions = new SequelizeScratchSessionRepository();
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -528,6 +568,35 @@ export async function createContainer(
     nextTrivia = new NextTrivia(triviaDeps);
     resetTrivia = new ResetTrivia(triviaDeps);
   }
+  if (config.features.telepathy) {
+    const telepathyViews = new TelepathyViews({ sessions: telepathySessions, couples });
+    const telepathyDeps = {
+      sessions: telepathySessions,
+      prompts: telepathyPrompts,
+      views: telepathyViews,
+      publisher: realtime,
+    };
+    getTelepathy = new GetTelepathy({ views: telepathyViews });
+    startTelepathy = new StartTelepathy(telepathyDeps);
+    submitTelepathy = new SubmitTelepathyEntry(telepathyDeps);
+    nextTelepathy = new NextTelepathy(telepathyDeps);
+    resetTelepathy = new ResetTelepathy(telepathyDeps);
+  }
+  if (config.features.scratchOff) {
+    const scratchViews = new ScratchViews({ sessions: scratchSessions, couples });
+    const scratchDeps = {
+      sessions: scratchSessions,
+      surprises: scratchSurprises,
+      views: scratchViews,
+      publisher: realtime,
+    };
+    getScratch = new GetScratch({ views: scratchViews });
+    dealScratch = new DealScratch(scratchDeps);
+    reportScratchProgress = new ReportScratchProgress(scratchDeps);
+    revealScratch = new RevealScratch(scratchDeps);
+    setScratchFoil = new SetScratchFoil(scratchDeps);
+    resetScratch = new ResetScratch(scratchDeps);
+  }
   if (config.features.timeCapsules) {
     const capsuleViews = new CapsuleViews({
       capsules,
@@ -594,6 +663,8 @@ export async function createContainer(
       occasions: occasionsRepo,
       watchParties,
       triviaSessions,
+      telepathySessions,
+      scratchSessions,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -655,6 +726,17 @@ export async function createContainer(
     answerTrivia,
     nextTrivia,
     resetTrivia,
+    getTelepathy,
+    startTelepathy,
+    submitTelepathy,
+    nextTelepathy,
+    resetTelepathy,
+    getScratch,
+    dealScratch,
+    reportScratchProgress,
+    revealScratch,
+    setScratchFoil,
+    resetScratch,
     getCapsules,
     createCapsule,
     openCapsule,
