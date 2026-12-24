@@ -23,7 +23,13 @@ export function createRealtimeServer(
   container: AppContainer,
 ): Server | null {
   const { config, logger } = container;
-  if (!config.features.vinylRecords && !config.features.locationSharing) {
+  if (
+    !config.features.vinylRecords &&
+    !config.features.locationSharing &&
+    !config.features.batteryTogether &&
+    !config.features.walkieTalkie &&
+    !config.features.coDraw
+  ) {
     return null;
   }
 
@@ -49,6 +55,11 @@ export function createRealtimeServer(
     exposeInternalErrors: config.exposeInternalErrors,
     allow: createSocketRateLimiter(SOCKET_EVENT_LIMIT, SOCKET_EVENT_WINDOW_MS),
   };
+  const liveHandler: SocketHandlerOptions = {
+    logger,
+    exposeInternalErrors: config.exposeInternalErrors,
+    allow: createSocketRateLimiter(120, SOCKET_EVENT_WINDOW_MS),
+  };
 
   io.on('connection', (socket) => {
     const { userId } = socketData(socket);
@@ -58,6 +69,7 @@ export function createRealtimeServer(
     container.locationGateway?.register(socket, userId, handler);
     container.batteryGateway?.register(socket, userId, handler);
     container.walkieGateway?.register(socket, userId, handler);
+    container.coDrawGateway?.register(socket, userId, handler, liveHandler);
     container.hapticGateway.register(socket, userId, handler);
     container.chatGateway.register(socket, userId, handler);
   });

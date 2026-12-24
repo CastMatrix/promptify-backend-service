@@ -152,6 +152,18 @@ import {
   StartSplitSnap,
   SubmitSplitSnap,
 } from '@/modules/couples/application/use-cases/split-snap';
+import {
+  AddCoDrawStroke,
+  ClearCoDraw,
+  CoDrawPresence,
+  CoDrawViews,
+  EndCoDrawLive,
+  GetCoDraw,
+  RelayCoDrawLive,
+  SetCoDrawPresence,
+  UndoCoDrawStroke,
+} from '@/modules/couples/application/use-cases/codraw';
+import { CoDrawGateway } from '@/modules/couples/presentation/realtime/codraw.gateway';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
@@ -169,6 +181,7 @@ import {
   SequelizeScratchSurpriseRepository,
 } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-scratch.repository';
 import { SequelizeSplitSnapSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-split-snap.repository';
+import { SequelizeCoDrawSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-codraw.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import {
   SequelizeCustomOccasionRepository,
@@ -273,6 +286,8 @@ export interface AppContainer {
   batteryGateway: BatteryGateway | null;
   /** Null when WALKIE_TALKIE_ENABLED is false. */
   walkieGateway: WalkieGateway | null;
+  /** Null when CODRAW_ENABLED is false. */
+  coDrawGateway: CoDrawGateway | null;
   /** Always constructed; registered whenever the realtime server attaches. */
   hapticGateway: HapticGateway;
   /** Always constructed; registered whenever the realtime server attaches. */
@@ -439,6 +454,7 @@ export async function createContainer(
   let getPartnerWeather: GetPartnerWeather | undefined;
   let batteryGateway: BatteryGateway | null = null;
   let walkieGateway: WalkieGateway | null = null;
+  let coDrawGateway: CoDrawGateway | null = null;
   let getBatteryView: GetBatteryView | undefined;
   let reportBattery: UpdateBattery | undefined;
   let getDecisionView: GetDecisionView | undefined;
@@ -482,6 +498,10 @@ export async function createContainer(
   let startSplitSnap: StartSplitSnap | undefined;
   let submitSplitSnap: SubmitSplitSnap | undefined;
   let resetSplitSnap: ResetSplitSnap | undefined;
+  let getCoDraw: GetCoDraw | undefined;
+  let addCoDrawStroke: AddCoDrawStroke | undefined;
+  let undoCoDrawStroke: UndoCoDrawStroke | undefined;
+  let clearCoDraw: ClearCoDraw | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
@@ -496,6 +516,8 @@ export async function createContainer(
   const scratchSurprises = new SequelizeScratchSurpriseRepository();
   const scratchSessions = new SequelizeScratchSessionRepository();
   const splitSnapSessions = new SequelizeSplitSnapSessionRepository();
+  const coDrawSessions = new SequelizeCoDrawSessionRepository();
+  const coDrawPresence = new CoDrawPresence();
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -626,6 +648,32 @@ export async function createContainer(
     submitSplitSnap = new SubmitSplitSnap(splitSnapDeps);
     resetSplitSnap = new ResetSplitSnap(splitSnapDeps);
   }
+  if (config.features.coDraw) {
+    const coDrawViews = new CoDrawViews({
+      sessions: coDrawSessions,
+      couples,
+      presence: coDrawPresence,
+    });
+    const coDrawDeps = {
+      sessions: coDrawSessions,
+      views: coDrawViews,
+      publisher: realtime,
+    };
+    getCoDraw = new GetCoDraw({ views: coDrawViews });
+    addCoDrawStroke = new AddCoDrawStroke(coDrawDeps);
+    undoCoDrawStroke = new UndoCoDrawStroke(coDrawDeps);
+    clearCoDraw = new ClearCoDraw(coDrawDeps);
+    coDrawGateway = new CoDrawGateway({
+      setPresence: new SetCoDrawPresence({
+        couples,
+        presence: coDrawPresence,
+        publisher: realtime,
+        views: coDrawViews,
+      }),
+      relayLive: new RelayCoDrawLive({ couples, publisher: realtime }),
+      endLive: new EndCoDrawLive({ couples, publisher: realtime }),
+    });
+  }
   if (config.features.timeCapsules) {
     const capsuleViews = new CapsuleViews({
       capsules,
@@ -695,6 +743,7 @@ export async function createContainer(
       telepathySessions,
       scratchSessions,
       splitSnapSessions,
+      coDrawSessions,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -771,6 +820,10 @@ export async function createContainer(
     startSplitSnap,
     submitSplitSnap,
     resetSplitSnap,
+    getCoDraw,
+    addCoDrawStroke,
+    undoCoDrawStroke,
+    clearCoDraw,
     getCapsules,
     createCapsule,
     openCapsule,
@@ -932,6 +985,7 @@ export async function createContainer(
     locationGateway,
     batteryGateway,
     walkieGateway,
+    coDrawGateway,
     hapticGateway,
     chatGateway,
     objectStorage,

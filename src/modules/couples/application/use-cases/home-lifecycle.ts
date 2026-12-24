@@ -15,6 +15,7 @@ import type { TriviaSessionRepository } from '@/modules/couples/domain/repositor
 import type { TelepathySessionRepository } from '@/modules/couples/domain/repositories/telepathy-repository';
 import type { ScratchSessionRepository } from '@/modules/couples/domain/repositories/scratch-repository';
 import type { SplitSnapSessionRepository } from '@/modules/couples/domain/repositories/split-snap-repository';
+import type { CoDrawSessionRepository } from '@/modules/couples/domain/repositories/codraw-repository';
 import type {
   CustomOccasionRepository,
   MomentRepository,
@@ -176,6 +177,7 @@ export class UnlinkHome {
       telepathySessions: TelepathySessionRepository;
       scratchSessions: ScratchSessionRepository;
       splitSnapSessions: SplitSnapSessionRepository;
+      coDrawSessions: CoDrawSessionRepository;
       capsules: CapsuleRepository;
       moments: MomentRepository;
       occasions: CustomOccasionRepository;
@@ -210,6 +212,7 @@ export class UnlinkHome {
       await this.dependencies.telepathySessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.scratchSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.splitSnapSessions.deleteByHomeId(home.id, ctx);
+      await this.dependencies.coDrawSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.capsules.deleteByHomeId(home.id, ctx);
       await this.dependencies.moments.deleteByHomeId(home.id, ctx);
       await this.dependencies.occasions.deleteByHomeId(home.id, ctx);

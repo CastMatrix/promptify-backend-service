@@ -37,6 +37,7 @@ import {
   scratchFoilBodySchema,
   scratchPercentBodySchema,
   splitSnapSubmitBodySchema,
+  codrawStrokeBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
@@ -166,6 +167,14 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.submitSplitSnap),
   );
   router.post('/current/split-snap/reset', asyncHandler(input.controller.resetSplitSnap));
+  router.get('/current/codraw', asyncHandler(input.controller.coDrawView));
+  router.post(
+    '/current/codraw/stroke',
+    validate({ body: codrawStrokeBodySchema }),
+    asyncHandler(input.controller.addCoDrawStroke),
+  );
+  router.post('/current/codraw/undo', asyncHandler(input.controller.undoCoDrawStroke));
+  router.post('/current/codraw/clear', asyncHandler(input.controller.clearCoDraw));
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
     '/current/capsules',

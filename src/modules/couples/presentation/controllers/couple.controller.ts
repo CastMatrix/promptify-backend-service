@@ -78,6 +78,12 @@ import type {
   SubmitSplitSnap,
 } from '@/modules/couples/application/use-cases/split-snap';
 import type {
+  AddCoDrawStroke,
+  ClearCoDraw,
+  GetCoDraw,
+  UndoCoDrawStroke,
+} from '@/modules/couples/application/use-cases/codraw';
+import type {
   CreateCapsule,
   DeleteCapsule,
   GetCapsules,
@@ -108,6 +114,7 @@ import type {
   ScratchFoilBody,
   ScratchPercentBody,
   SplitSnapSubmitBody,
+  CodrawStrokeBody,
   WatchReadyBody,
   WatchShowBody,
   DistanceBody,
@@ -179,6 +186,10 @@ export class CoupleController {
       startSplitSnap?: StartSplitSnap;
       submitSplitSnap?: SubmitSplitSnap;
       resetSplitSnap?: ResetSplitSnap;
+      getCoDraw?: GetCoDraw;
+      addCoDrawStroke?: AddCoDrawStroke;
+      undoCoDrawStroke?: UndoCoDrawStroke;
+      clearCoDraw?: ClearCoDraw;
       getCapsules?: GetCapsules;
       createCapsule?: CreateCapsule;
       openCapsule?: OpenCapsule;
@@ -702,6 +713,40 @@ export class CoupleController {
     sendSuccess(res, { message: 'Split-snap reset successfully', data: view });
   };
 
+  coDrawView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireCoDraw().getCoDraw.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Co-draw fetched successfully', data: view });
+  };
+
+  addCoDrawStroke = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as CodrawStrokeBody;
+    const view = await this.requireCoDraw().addCoDrawStroke.execute({
+      userId: auth.userId,
+      stroke: body.stroke,
+    });
+    sendSuccess(res, { message: 'Co-draw stroke added successfully', data: view });
+  };
+
+  undoCoDrawStroke = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireCoDraw().undoCoDrawStroke.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Co-draw stroke undone successfully', data: view });
+  };
+
+  clearCoDraw = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireCoDraw().clearCoDraw.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Co-draw canvas cleared successfully', data: view });
+  };
+
   capsuleView = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
     const view = await this.requireCapsules().getCapsules.execute({
@@ -1013,6 +1058,20 @@ export class CoupleController {
       throw new NotFoundError('Split-snap is not available');
     }
     return { getSplitSnap, startSplitSnap, submitSplitSnap, resetSplitSnap };
+  }
+
+  private requireCoDraw(): {
+    getCoDraw: GetCoDraw;
+    addCoDrawStroke: AddCoDrawStroke;
+    undoCoDrawStroke: UndoCoDrawStroke;
+    clearCoDraw: ClearCoDraw;
+  } {
+    const { getCoDraw, addCoDrawStroke, undoCoDrawStroke, clearCoDraw } =
+      this.dependencies;
+    if (!getCoDraw || !addCoDrawStroke || !undoCoDrawStroke || !clearCoDraw) {
+      throw new NotFoundError('Co-draw is not available');
+    }
+    return { getCoDraw, addCoDrawStroke, undoCoDrawStroke, clearCoDraw };
   }
 
   private requireBattery(): {

@@ -30,7 +30,8 @@ export class GetAppConfig {
           features.coupleTrivia ||
           features.telepathy ||
           features.scratchOff ||
-          features.splitSnap,
+          features.splitSnap ||
+          features.coDraw,
         path: this.dependencies.realtimePath,
       },
       vinyl: features.vinylRecords ? this.dependencies.vinylLimits : null,

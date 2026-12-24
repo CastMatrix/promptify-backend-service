@@ -13,6 +13,7 @@ export interface FeatureFlags {
   telepathy: boolean;
   scratchOff: boolean;
   splitSnap: boolean;
+  coDraw: boolean;
 }
 
 export interface VinylLimits {

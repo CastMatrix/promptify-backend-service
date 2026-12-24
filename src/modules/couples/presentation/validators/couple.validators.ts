@@ -231,6 +231,43 @@ export const splitSnapSubmitBodySchema = z
   })
   .strict();
 
+const codrawPointSchema = z
+  .object({
+    x: z.number().min(0).max(COORDINATE_MAX),
+    y: z.number().min(0).max(COORDINATE_MAX),
+  })
+  .strict();
+
+const codrawStrokeSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'color must be #RRGGBB'),
+    width: z.union([
+      z.literal(DOODLE_WIDTHS[0]),
+      z.literal(DOODLE_WIDTHS[1]),
+      z.literal(DOODLE_WIDTHS[2]),
+    ]),
+    points: z.array(codrawPointSchema).min(1).max(DOODLE_MAX_POINTS),
+  })
+  .strict();
+
+/** REST body for committing one finished co-draw stroke. */
+export const codrawStrokeBodySchema = z.object({ stroke: codrawStrokeSchema }).strict();
+
+/** Socket payload for an in-progress co-draw stroke. */
+export const codrawLivePayloadSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'color must be #RRGGBB'),
+    width: z.union([
+      z.literal(DOODLE_WIDTHS[0]),
+      z.literal(DOODLE_WIDTHS[1]),
+      z.literal(DOODLE_WIDTHS[2]),
+    ]),
+    points: z.array(codrawPointSchema).min(1).max(80),
+  })
+  .strict();
+
 /** Socket payload for `walkie:signal`: one WebRTC negotiation message to relay to the partner. */
 export const walkieSignalPayloadSchema = z.union([
   z.object({ type: z.literal('offer'), sdp: z.string().min(1).max(20_000) }).strict(),
@@ -324,6 +361,7 @@ export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
 export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
 export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;
 export type SplitSnapSubmitBody = z.infer<typeof splitSnapSubmitBodySchema>;
+export type CodrawStrokeBody = z.infer<typeof codrawStrokeBodySchema>;
 export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
 export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;
