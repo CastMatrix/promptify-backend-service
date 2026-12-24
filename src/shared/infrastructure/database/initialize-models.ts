@@ -29,6 +29,7 @@ import { initScratchModels } from '@/modules/couples/infrastructure/persistence/
 import { initSplitSnapModels } from '@/modules/couples/infrastructure/persistence/models/split-snap.model';
 import { initCoDrawModels } from '@/modules/couples/infrastructure/persistence/models/codraw.model';
 import { initWishlistModels } from '@/modules/couples/infrastructure/persistence/models/wishlist.model';
+import { initMemoryMapModels } from '@/modules/couples/infrastructure/persistence/models/memory-map.model';
 import { initChatModels } from '@/modules/couples/infrastructure/persistence/models/chat.model';
 import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
 import { initVinylModels } from '@/modules/vinyl/infrastructure/persistence/models/vinyl.model';
@@ -56,6 +57,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initSplitSnapModels(sequelize);
   initCoDrawModels(sequelize);
   initWishlistModels(sequelize);
+  initMemoryMapModels(sequelize);
   initChatModels(sequelize);
   initSpotifyModels(sequelize);
   initVinylModels(sequelize);

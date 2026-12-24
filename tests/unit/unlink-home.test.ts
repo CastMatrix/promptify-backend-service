@@ -16,6 +16,7 @@ import type { ScratchSessionRepository } from '@/modules/couples/domain/reposito
 import type { SplitSnapSessionRepository } from '@/modules/couples/domain/repositories/split-snap-repository';
 import type { CoDrawSessionRepository } from '@/modules/couples/domain/repositories/codraw-repository';
 import type { WishlistRepository } from '@/modules/couples/domain/repositories/wishlist-repository';
+import type { MemoryMapRepository } from '@/modules/couples/domain/repositories/memory-map-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -85,6 +86,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedSplitSnapHomes: string[] = [];
   const deletedCoDrawHomes: string[] = [];
   const deletedWishlistHomes: string[] = [];
+  const deletedMemoryMapHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -168,6 +170,11 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedWishlistHomes.push(homeId);
       },
     } as unknown as WishlistRepository,
+    memoryMaps: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedMemoryMapHomes.push(homeId);
+      },
+    } as unknown as MemoryMapRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -206,6 +213,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedSplitSnapHomes,
     deletedCoDrawHomes,
     deletedWishlistHomes,
+    deletedMemoryMapHomes,
     sent,
     notifications,
     enqueued,
@@ -234,6 +242,7 @@ describe('UnlinkHome', () => {
     expect(rig.deletedSplitSnapHomes).toEqual([HOME_ID]);
     expect(rig.deletedCoDrawHomes).toEqual([HOME_ID]);
     expect(rig.deletedWishlistHomes).toEqual([HOME_ID]);
+    expect(rig.deletedMemoryMapHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

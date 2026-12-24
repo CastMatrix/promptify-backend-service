@@ -58,6 +58,8 @@ const resources = {
       'wishlist.commented.body': 'Open the wish to read it.',
       'wishlist.completed.title': 'A shared dream came true',
       'wishlist.completed.body': 'You made this dream come true.',
+      'memoryMap.shared.title': 'A memory was shared',
+      'memoryMap.shared.body': 'Your partner added a place to Our Memories.',
     },
   },
   ta: {

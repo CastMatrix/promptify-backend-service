@@ -15,6 +15,7 @@ export interface FeatureFlags {
   splitSnap: boolean;
   coDraw: boolean;
   wishlist: boolean;
+  memoryMap: boolean;
 }
 
 export interface VinylLimits {

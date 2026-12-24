@@ -120,6 +120,23 @@ import {
   WishlistViews,
 } from '@/modules/couples/application/use-cases/wishlist';
 import {
+  AddMapMemoryMedia,
+  CreateMapJourney,
+  CreateMapMemory,
+  DeleteMapJourney,
+  DeleteMapMemory,
+  GetMapMemory,
+  GetMemoryMap,
+  GetMemoryTimeline,
+  MemoryMapViews,
+  ReliveMemoryDay,
+  ReverseMapPlace,
+  SearchMapPlaces,
+  UpdateMapJourney,
+  UpdateMapMemory,
+  UpdateMapMemoryPrefs,
+} from '@/modules/couples/application/use-cases/memory-map';
+import {
   CreateCustomOccasion,
   CreateMoment,
   DeleteCustomOccasion,
@@ -203,6 +220,7 @@ import { SequelizeSplitSnapSessionRepository } from '@/modules/couples/infrastru
 import { SequelizeCoDrawSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-codraw.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import { SequelizeWishlistRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-wishlist.repository';
+import { SequelizeMemoryMapRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-memory-map.repository';
 import {
   SequelizeCustomOccasionRepository,
   SequelizeMomentRepository,
@@ -509,6 +527,20 @@ export async function createContainer(
   let pickRandomWish: PickRandomWish | undefined;
   let completeWish: CompleteWish | undefined;
   let planWishDate: PlanWishDate | undefined;
+  let getMemoryMap: GetMemoryMap | undefined;
+  let getMapMemory: GetMapMemory | undefined;
+  let createMapMemory: CreateMapMemory | undefined;
+  let updateMapMemory: UpdateMapMemory | undefined;
+  let deleteMapMemory: DeleteMapMemory | undefined;
+  let addMapMemoryMedia: AddMapMemoryMedia | undefined;
+  let getMemoryTimeline: GetMemoryTimeline | undefined;
+  let reliveMemoryDay: ReliveMemoryDay | undefined;
+  let searchMapPlaces: SearchMapPlaces | undefined;
+  let reverseMapPlace: ReverseMapPlace | undefined;
+  let createMapJourney: CreateMapJourney | undefined;
+  let updateMapJourney: UpdateMapJourney | undefined;
+  let deleteMapJourney: DeleteMapJourney | undefined;
+  let updateMapMemoryPrefs: UpdateMapMemoryPrefs | undefined;
   let getWatchParty: GetWatchParty | undefined;
   let setWatchShow: SetWatchShow | undefined;
   let setWatchReady: SetWatchReady | undefined;
@@ -543,6 +575,8 @@ export async function createContainer(
   const decisions = new SequelizeDecisionRepository(sequelize);
   const capsules = new SequelizeCapsuleRepository(sequelize);
   const wishes = new SequelizeWishlistRepository(sequelize);
+  const memoryMaps = new SequelizeMemoryMapRepository(sequelize);
+  const placeGeocoder = new NominatimGeocoder({ userAgent: config.geocoding.userAgent });
   const momentsRepo = new SequelizeMomentRepository(sequelize);
   const occasionsRepo = new SequelizeCustomOccasionRepository(sequelize);
   const watchParties = new SequelizeWatchPartyRepository(sequelize);
@@ -799,6 +833,36 @@ export async function createContainer(
     });
   }
 
+  if (config.features.memoryMap) {
+    const memoryMapViews = new MemoryMapViews({
+      maps: memoryMaps,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const memoryMapDeps = {
+      maps: memoryMaps,
+      views: memoryMapViews,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+      geocoder: placeGeocoder,
+    };
+    getMemoryMap = new GetMemoryMap({ views: memoryMapViews });
+    getMapMemory = new GetMapMemory({ views: memoryMapViews });
+    createMapMemory = new CreateMapMemory(memoryMapDeps);
+    updateMapMemory = new UpdateMapMemory(memoryMapDeps);
+    deleteMapMemory = new DeleteMapMemory(memoryMapDeps);
+    addMapMemoryMedia = new AddMapMemoryMedia(memoryMapDeps);
+    getMemoryTimeline = new GetMemoryTimeline({ views: memoryMapViews, maps: memoryMaps });
+    reliveMemoryDay = new ReliveMemoryDay({ views: memoryMapViews });
+    searchMapPlaces = new SearchMapPlaces({ geocoder: placeGeocoder });
+    reverseMapPlace = new ReverseMapPlace({ geocoder: placeGeocoder });
+    createMapJourney = new CreateMapJourney(memoryMapDeps);
+    updateMapJourney = new UpdateMapJourney(memoryMapDeps);
+    deleteMapJourney = new DeleteMapJourney(memoryMapDeps);
+    updateMapMemoryPrefs = new UpdateMapMemoryPrefs({ maps: memoryMaps, views: memoryMapViews });
+  }
+
   const coupleController = new CoupleController({
     createHome: new CreateHome({
       unitOfWork,
@@ -828,6 +892,7 @@ export async function createContainer(
       splitSnapSessions,
       coDrawSessions,
       wishes,
+      memoryMaps,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -933,6 +998,20 @@ export async function createContainer(
     pickRandomWish,
     completeWish,
     planWishDate,
+    getMemoryMap,
+    getMapMemory,
+    createMapMemory,
+    updateMapMemory,
+    deleteMapMemory,
+    addMapMemoryMedia,
+    getMemoryTimeline,
+    reliveMemoryDay,
+    searchMapPlaces,
+    reverseMapPlace,
+    createMapJourney,
+    updateMapJourney,
+    deleteMapJourney,
+    updateMapMemoryPrefs,
   });
   const chatDeps = {
     unitOfWork,

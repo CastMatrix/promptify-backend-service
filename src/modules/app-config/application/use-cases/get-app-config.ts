@@ -32,7 +32,8 @@ export class GetAppConfig {
           features.scratchOff ||
           features.splitSnap ||
           features.coDraw ||
-          features.wishlist,
+          features.wishlist ||
+          features.memoryMap,
         path: this.dependencies.realtimePath,
       },
       vinyl: features.vinylRecords ? this.dependencies.vinylLimits : null,

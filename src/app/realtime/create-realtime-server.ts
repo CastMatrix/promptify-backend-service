@@ -29,7 +29,8 @@ export function createRealtimeServer(
     !config.features.batteryTogether &&
     !config.features.walkieTalkie &&
     !config.features.coDraw &&
-    !config.features.wishlist
+    !config.features.wishlist &&
+    !config.features.memoryMap
   ) {
     return null;
   }

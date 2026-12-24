@@ -108,6 +108,22 @@ import type {
   UpdateWish,
 } from '@/modules/couples/application/use-cases/wishlist';
 import type {
+  AddMapMemoryMedia,
+  CreateMapJourney,
+  CreateMapMemory,
+  DeleteMapJourney,
+  DeleteMapMemory,
+  GetMapMemory,
+  GetMemoryMap,
+  GetMemoryTimeline,
+  ReliveMemoryDay,
+  ReverseMapPlace,
+  SearchMapPlaces,
+  UpdateMapJourney,
+  UpdateMapMemory,
+  UpdateMapMemoryPrefs,
+} from '@/modules/couples/application/use-cases/memory-map';
+import type {
   CreateCustomOccasion,
   CreateMoment,
   DeleteCustomOccasion,
@@ -132,6 +148,19 @@ import type {
   WishStatusBody,
   WishSurpriseBody,
   WishUpdateBody,
+  MapJourneyParams,
+  MapJourneyUpdateBody,
+  MapJourneyWriteBody,
+  MapMemoryCreateBody,
+  MapMemoryMediaBody,
+  MapMemoryParams,
+  MapMemoryQuery,
+  MapMemoryUpdateBody,
+  MapPlaceReverseQuery,
+  MapPlaceSearchQuery,
+  MapPrefsBody,
+  MapReliveQuery,
+  MapTimelineQuery,
   CustomOccasionBody,
   CustomOccasionParams,
   DecisionAskBody,
@@ -245,6 +274,20 @@ export class CoupleController {
       pickRandomWish?: PickRandomWish;
       completeWish?: CompleteWish;
       planWishDate?: PlanWishDate;
+      getMemoryMap?: GetMemoryMap;
+      getMapMemory?: GetMapMemory;
+      createMapMemory?: CreateMapMemory;
+      updateMapMemory?: UpdateMapMemory;
+      deleteMapMemory?: DeleteMapMemory;
+      addMapMemoryMedia?: AddMapMemoryMedia;
+      getMemoryTimeline?: GetMemoryTimeline;
+      reliveMemoryDay?: ReliveMemoryDay;
+      searchMapPlaces?: SearchMapPlaces;
+      reverseMapPlace?: ReverseMapPlace;
+      createMapJourney?: CreateMapJourney;
+      updateMapJourney?: UpdateMapJourney;
+      deleteMapJourney?: DeleteMapJourney;
+      updateMapMemoryPrefs?: UpdateMapMemoryPrefs;
     },
   ) {}
 
@@ -1109,6 +1152,146 @@ export class CoupleController {
     sendSuccess(res, { message: 'Wish planned as a date successfully', data: view });
   };
 
+  memoryMapView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = (req.validated?.query as MapMemoryQuery | undefined) ?? {};
+    const view = await this.requireMemoryMap().getMemoryMap.execute({
+      userId: auth.userId,
+      ...query,
+    });
+    sendSuccess(res, { message: 'Memory map fetched successfully', data: view });
+  };
+
+  memoryMapTimeline = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = (req.validated?.query as MapTimelineQuery | undefined) ?? {};
+    const view = await this.requireMemoryMap().getMemoryTimeline.execute({
+      userId: auth.userId,
+      filter: query.filter,
+    });
+    sendSuccess(res, { message: 'Memory timeline fetched successfully', data: view });
+  };
+
+  memoryMapRelive = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = (req.validated?.query as MapReliveQuery | undefined) ?? {};
+    const view = await this.requireMemoryMap().reliveMemoryDay.execute({
+      userId: auth.userId,
+      date: query.date,
+    });
+    sendSuccess(res, { message: 'Relive day fetched successfully', data: view });
+  };
+
+  searchMapPlaces = async (req: Request, res: Response): Promise<void> => {
+    this.requireAuth(req);
+    const query = req.validated?.query as MapPlaceSearchQuery;
+    const places = await this.requireMemoryMap().searchMapPlaces.execute({ query: query.q });
+    sendSuccess(res, { message: 'Places fetched successfully', data: places });
+  };
+
+  reverseMapPlace = async (req: Request, res: Response): Promise<void> => {
+    this.requireAuth(req);
+    const query = req.validated?.query as MapPlaceReverseQuery;
+    const place = await this.requireMemoryMap().reverseMapPlace.execute(query);
+    sendSuccess(res, { message: 'Place resolved successfully', data: place });
+  };
+
+  createMapMemory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MapMemoryCreateBody;
+    const view = await this.requireMemoryMap().createMapMemory.execute({
+      userId: auth.userId,
+      ...body,
+    });
+    sendSuccess(res, { status: 201, message: 'Memory created successfully', data: view });
+  };
+
+  mapMemoryDetail = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapMemoryParams;
+    const view = await this.requireMemoryMap().getMapMemory.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+    });
+    sendSuccess(res, { message: 'Memory fetched successfully', data: view });
+  };
+
+  updateMapMemory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapMemoryParams;
+    const body = req.validated?.body as MapMemoryUpdateBody;
+    const view = await this.requireMemoryMap().updateMapMemory.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+      ...body,
+    });
+    sendSuccess(res, { message: 'Memory updated successfully', data: view });
+  };
+
+  deleteMapMemory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapMemoryParams;
+    const view = await this.requireMemoryMap().deleteMapMemory.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+    });
+    sendSuccess(res, { message: 'Memory deleted successfully', data: view });
+  };
+
+  addMapMemoryMedia = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapMemoryParams;
+    const body = req.validated?.body as MapMemoryMediaBody;
+    const view = await this.requireMemoryMap().addMapMemoryMedia.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+      media: body.media,
+    });
+    sendSuccess(res, { message: 'Memory media added successfully', data: view });
+  };
+
+  updateMapMemoryPrefs = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MapPrefsBody;
+    const view = await this.requireMemoryMap().updateMapMemoryPrefs.execute({
+      userId: auth.userId,
+      nearbyReminders: body.nearbyReminders,
+    });
+    sendSuccess(res, { message: 'Memory map preferences saved successfully', data: view });
+  };
+
+  createMapJourney = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as MapJourneyWriteBody;
+    const view = await this.requireMemoryMap().createMapJourney.execute({
+      userId: auth.userId,
+      ...body,
+    });
+    sendSuccess(res, { status: 201, message: 'Journey created successfully', data: view });
+  };
+
+  updateMapJourney = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapJourneyParams;
+    const body = req.validated?.body as MapJourneyUpdateBody;
+    const view = await this.requireMemoryMap().updateMapJourney.execute({
+      userId: auth.userId,
+      journeyId: params.journeyId,
+      ...body,
+    });
+    sendSuccess(res, { message: 'Journey updated successfully', data: view });
+  };
+
+  deleteMapJourney = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MapJourneyParams;
+    const view = await this.requireMemoryMap().deleteMapJourney.execute({
+      userId: auth.userId,
+      journeyId: params.journeyId,
+    });
+    sendSuccess(res, { message: 'Journey deleted successfully', data: view });
+  };
+
   private requireWishlist(): {
     getWishlist: GetWishlist;
     getWish: GetWish;
@@ -1165,6 +1348,59 @@ export class CoupleController {
       pickRandomWish: deps.pickRandomWish,
       completeWish: deps.completeWish,
       planWishDate: deps.planWishDate,
+    };
+  }
+
+  private requireMemoryMap(): {
+    getMemoryMap: GetMemoryMap;
+    getMapMemory: GetMapMemory;
+    createMapMemory: CreateMapMemory;
+    updateMapMemory: UpdateMapMemory;
+    deleteMapMemory: DeleteMapMemory;
+    addMapMemoryMedia: AddMapMemoryMedia;
+    getMemoryTimeline: GetMemoryTimeline;
+    reliveMemoryDay: ReliveMemoryDay;
+    searchMapPlaces: SearchMapPlaces;
+    reverseMapPlace: ReverseMapPlace;
+    createMapJourney: CreateMapJourney;
+    updateMapJourney: UpdateMapJourney;
+    deleteMapJourney: DeleteMapJourney;
+    updateMapMemoryPrefs: UpdateMapMemoryPrefs;
+  } {
+    const deps = this.dependencies;
+    if (
+      !deps.getMemoryMap ||
+      !deps.getMapMemory ||
+      !deps.createMapMemory ||
+      !deps.updateMapMemory ||
+      !deps.deleteMapMemory ||
+      !deps.addMapMemoryMedia ||
+      !deps.getMemoryTimeline ||
+      !deps.reliveMemoryDay ||
+      !deps.searchMapPlaces ||
+      !deps.reverseMapPlace ||
+      !deps.createMapJourney ||
+      !deps.updateMapJourney ||
+      !deps.deleteMapJourney ||
+      !deps.updateMapMemoryPrefs
+    ) {
+      throw new NotFoundError('Memory map is not available');
+    }
+    return {
+      getMemoryMap: deps.getMemoryMap,
+      getMapMemory: deps.getMapMemory,
+      createMapMemory: deps.createMapMemory,
+      updateMapMemory: deps.updateMapMemory,
+      deleteMapMemory: deps.deleteMapMemory,
+      addMapMemoryMedia: deps.addMapMemoryMedia,
+      getMemoryTimeline: deps.getMemoryTimeline,
+      reliveMemoryDay: deps.reliveMemoryDay,
+      searchMapPlaces: deps.searchMapPlaces,
+      reverseMapPlace: deps.reverseMapPlace,
+      createMapJourney: deps.createMapJourney,
+      updateMapJourney: deps.updateMapJourney,
+      deleteMapJourney: deps.deleteMapJourney,
+      updateMapMemoryPrefs: deps.updateMapMemoryPrefs,
     };
   }
 

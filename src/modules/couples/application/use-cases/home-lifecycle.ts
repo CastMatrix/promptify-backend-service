@@ -17,6 +17,7 @@ import type { ScratchSessionRepository } from '@/modules/couples/domain/reposito
 import type { SplitSnapSessionRepository } from '@/modules/couples/domain/repositories/split-snap-repository';
 import type { CoDrawSessionRepository } from '@/modules/couples/domain/repositories/codraw-repository';
 import type { WishlistRepository } from '@/modules/couples/domain/repositories/wishlist-repository';
+import type { MemoryMapRepository } from '@/modules/couples/domain/repositories/memory-map-repository';
 import type {
   CustomOccasionRepository,
   MomentRepository,
@@ -180,6 +181,7 @@ export class UnlinkHome {
       splitSnapSessions: SplitSnapSessionRepository;
       coDrawSessions: CoDrawSessionRepository;
       wishes: WishlistRepository;
+      memoryMaps: MemoryMapRepository;
       capsules: CapsuleRepository;
       moments: MomentRepository;
       occasions: CustomOccasionRepository;
@@ -216,6 +218,7 @@ export class UnlinkHome {
       await this.dependencies.splitSnapSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.coDrawSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.wishes.deleteByHomeId(home.id, ctx);
+      await this.dependencies.memoryMaps.deleteByHomeId(home.id, ctx);
       await this.dependencies.capsules.deleteByHomeId(home.id, ctx);
       await this.dependencies.moments.deleteByHomeId(home.id, ctx);
       await this.dependencies.occasions.deleteByHomeId(home.id, ctx);

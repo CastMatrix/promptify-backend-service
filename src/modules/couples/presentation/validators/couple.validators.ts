@@ -64,7 +64,7 @@ export const snapUploadBodySchema = z
   .object({
     contentType: z.string().trim().min(3).max(100),
     sizeBytes: z.number().int().min(1).max(MAX_AUDIO_BYTES),
-    purpose: z.enum(['snap-photo', 'chat-photo', 'voice-note']).optional(),
+    purpose: z.enum(['snap-photo', 'chat-photo', 'voice-note', 'capsule-video']).optional(),
   })
   .strict();
 
@@ -397,6 +397,124 @@ export const wishRandomQuerySchema = z.object({
   exclude: z.string().max(800).optional(),
 });
 
+const mapMediaItemSchema = z
+  .object({
+    mediaKey: z.string().trim().min(1).max(512),
+    mediaType: z.enum(['photo', 'video']).optional(),
+    capturedAt: z.string().datetime().optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
+    metadataAvailable: z.boolean().optional(),
+  })
+  .strict();
+
+const mapMemoryWriteFields = {
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).optional(),
+  visibility: z.enum(['private', 'partner', 'shared']).optional(),
+  memoryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  capturedAt: z.string().datetime().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  altitude: z.number().optional(),
+  placeName: z.string().trim().max(120).optional(),
+  formattedAddress: z.string().trim().max(240).optional(),
+  city: z.string().trim().max(80).optional(),
+  region: z.string().trim().max(80).optional(),
+  country: z.string().trim().max(80).optional(),
+  locationSource: z
+    .enum(['photo_exif', 'manual_selection', 'current_location', 'imported'])
+    .optional(),
+  collection: z.string().trim().max(80).optional(),
+  media: z.array(mapMediaItemSchema).max(8).optional(),
+  voiceMediaKey: z.string().trim().min(1).max(512).optional(),
+  voiceDurationMs: z.number().int().min(0).max(600_000).optional(),
+};
+
+export const mapMemoryCreateBodySchema = z.object(mapMemoryWriteFields).strict();
+
+export const mapMemoryUpdateBodySchema = z
+  .object({
+    title: mapMemoryWriteFields.title.optional(),
+    description: mapMemoryWriteFields.description,
+    visibility: mapMemoryWriteFields.visibility,
+    memoryDate: mapMemoryWriteFields.memoryDate,
+    capturedAt: mapMemoryWriteFields.capturedAt,
+    latitude: mapMemoryWriteFields.latitude,
+    longitude: mapMemoryWriteFields.longitude,
+    altitude: mapMemoryWriteFields.altitude,
+    placeName: mapMemoryWriteFields.placeName,
+    formattedAddress: mapMemoryWriteFields.formattedAddress,
+    city: mapMemoryWriteFields.city,
+    region: mapMemoryWriteFields.region,
+    country: mapMemoryWriteFields.country,
+    locationSource: mapMemoryWriteFields.locationSource,
+    collection: mapMemoryWriteFields.collection,
+    media: mapMemoryWriteFields.media,
+  })
+  .strict();
+
+export const mapMemoryMediaBodySchema = z
+  .object({
+    media: z.array(mapMediaItemSchema).min(1).max(8),
+  })
+  .strict();
+
+export const mapMemoryParamsSchema = z.object({
+  memoryId: z.string().uuid(),
+});
+
+export const mapJourneyParamsSchema = z.object({
+  journeyId: z.string().uuid(),
+});
+
+export const mapMemoryQuerySchema = z.object({
+  filter: z.enum(['all', 'mine', 'partner', 'ours']).optional(),
+  north: z.coerce.number().min(-90).max(90).optional(),
+  south: z.coerce.number().min(-90).max(90).optional(),
+  east: z.coerce.number().min(-180).max(180).optional(),
+  west: z.coerce.number().min(-180).max(180).optional(),
+});
+
+export const mapTimelineQuerySchema = z.object({
+  filter: z.enum(['all', 'mine', 'partner', 'ours']).optional(),
+});
+
+export const mapReliveQuerySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+export const mapPlaceSearchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(80),
+});
+
+export const mapPlaceReverseQuerySchema = z.object({
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+});
+
+export const mapJourneyWriteBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    description: z.string().trim().max(500).optional(),
+    memoryIds: z.array(z.string().uuid()).max(40).optional(),
+  })
+  .strict();
+
+export const mapJourneyUpdateBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(80).optional(),
+    description: z.string().trim().max(500).optional(),
+    memoryIds: z.array(z.string().uuid()).max(40).optional(),
+  })
+  .strict();
+
+export const mapPrefsBodySchema = z
+  .object({
+    nearbyReminders: z.boolean(),
+  })
+  .strict();
+
 /** REST body for saving a special moment (preset or custom occasion). */
 export const momentCreateBodySchema = z
   .object({
@@ -467,6 +585,19 @@ export type WishSurpriseBody = z.infer<typeof wishSurpriseBodySchema>;
 export type WishCompleteBody = z.infer<typeof wishCompleteBodySchema>;
 export type WishPlanBody = z.infer<typeof wishPlanBodySchema>;
 export type WishRandomQuery = z.infer<typeof wishRandomQuerySchema>;
+export type MapMemoryCreateBody = z.infer<typeof mapMemoryCreateBodySchema>;
+export type MapMemoryUpdateBody = z.infer<typeof mapMemoryUpdateBodySchema>;
+export type MapMemoryMediaBody = z.infer<typeof mapMemoryMediaBodySchema>;
+export type MapMemoryParams = z.infer<typeof mapMemoryParamsSchema>;
+export type MapJourneyParams = z.infer<typeof mapJourneyParamsSchema>;
+export type MapMemoryQuery = z.infer<typeof mapMemoryQuerySchema>;
+export type MapTimelineQuery = z.infer<typeof mapTimelineQuerySchema>;
+export type MapReliveQuery = z.infer<typeof mapReliveQuerySchema>;
+export type MapPlaceSearchQuery = z.infer<typeof mapPlaceSearchQuerySchema>;
+export type MapPlaceReverseQuery = z.infer<typeof mapPlaceReverseQuerySchema>;
+export type MapJourneyWriteBody = z.infer<typeof mapJourneyWriteBodySchema>;
+export type MapJourneyUpdateBody = z.infer<typeof mapJourneyUpdateBodySchema>;
+export type MapPrefsBody = z.infer<typeof mapPrefsBodySchema>;
 export type MomentCreateBody = z.infer<typeof momentCreateBodySchema>;
 export type CustomOccasionBody = z.infer<typeof customOccasionBodySchema>;
 export type MomentParams = z.infer<typeof momentParamsSchema>;

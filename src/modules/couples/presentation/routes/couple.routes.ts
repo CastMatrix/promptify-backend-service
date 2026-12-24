@@ -52,6 +52,19 @@ import {
   wishStatusBodySchema,
   wishSurpriseBodySchema,
   wishUpdateBodySchema,
+  mapJourneyParamsSchema,
+  mapJourneyUpdateBodySchema,
+  mapJourneyWriteBodySchema,
+  mapMemoryCreateBodySchema,
+  mapMemoryMediaBodySchema,
+  mapMemoryParamsSchema,
+  mapMemoryQuerySchema,
+  mapMemoryUpdateBodySchema,
+  mapPlaceReverseQuerySchema,
+  mapPlaceSearchQuerySchema,
+  mapPrefsBodySchema,
+  mapReliveQuerySchema,
+  mapTimelineQuerySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
 
 export function createCoupleRouter(input: {
@@ -272,6 +285,76 @@ export function createCoupleRouter(input: {
     '/current/wishlist/wishes/:wishId/plan',
     validate({ params: wishParamsSchema, body: wishPlanBodySchema }),
     asyncHandler(input.controller.planWishDate),
+  );
+  router.get(
+    '/current/memory-map',
+    validate({ query: mapMemoryQuerySchema }),
+    asyncHandler(input.controller.memoryMapView),
+  );
+  router.get(
+    '/current/memory-map/timeline',
+    validate({ query: mapTimelineQuerySchema }),
+    asyncHandler(input.controller.memoryMapTimeline),
+  );
+  router.get(
+    '/current/memory-map/relive',
+    validate({ query: mapReliveQuerySchema }),
+    asyncHandler(input.controller.memoryMapRelive),
+  );
+  router.get(
+    '/current/memory-map/places/search',
+    validate({ query: mapPlaceSearchQuerySchema }),
+    asyncHandler(input.controller.searchMapPlaces),
+  );
+  router.get(
+    '/current/memory-map/places/reverse',
+    validate({ query: mapPlaceReverseQuerySchema }),
+    asyncHandler(input.controller.reverseMapPlace),
+  );
+  router.patch(
+    '/current/memory-map/prefs',
+    validate({ body: mapPrefsBodySchema }),
+    asyncHandler(input.controller.updateMapMemoryPrefs),
+  );
+  router.post(
+    '/current/memory-map/memories',
+    validate({ body: mapMemoryCreateBodySchema }),
+    asyncHandler(input.controller.createMapMemory),
+  );
+  router.get(
+    '/current/memory-map/memories/:memoryId',
+    validate({ params: mapMemoryParamsSchema }),
+    asyncHandler(input.controller.mapMemoryDetail),
+  );
+  router.patch(
+    '/current/memory-map/memories/:memoryId',
+    validate({ params: mapMemoryParamsSchema, body: mapMemoryUpdateBodySchema }),
+    asyncHandler(input.controller.updateMapMemory),
+  );
+  router.delete(
+    '/current/memory-map/memories/:memoryId',
+    validate({ params: mapMemoryParamsSchema }),
+    asyncHandler(input.controller.deleteMapMemory),
+  );
+  router.post(
+    '/current/memory-map/memories/:memoryId/media',
+    validate({ params: mapMemoryParamsSchema, body: mapMemoryMediaBodySchema }),
+    asyncHandler(input.controller.addMapMemoryMedia),
+  );
+  router.post(
+    '/current/memory-map/journeys',
+    validate({ body: mapJourneyWriteBodySchema }),
+    asyncHandler(input.controller.createMapJourney),
+  );
+  router.patch(
+    '/current/memory-map/journeys/:journeyId',
+    validate({ params: mapJourneyParamsSchema, body: mapJourneyUpdateBodySchema }),
+    asyncHandler(input.controller.updateMapJourney),
+  );
+  router.delete(
+    '/current/memory-map/journeys/:journeyId',
+    validate({ params: mapJourneyParamsSchema }),
+    asyncHandler(input.controller.deleteMapJourney),
   );
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
