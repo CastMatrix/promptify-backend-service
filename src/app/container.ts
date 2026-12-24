@@ -101,6 +101,25 @@ import {
   OpenCapsule,
 } from '@/modules/couples/application/use-cases/capsule';
 import {
+  ChangeWishStatus,
+  CommentOnWish,
+  CompleteWish,
+  ConfirmWishMatch,
+  CreateWish,
+  DeleteWish,
+  DeleteWishComment,
+  EndWishSurprise,
+  GetWish,
+  GetWishlist,
+  PickRandomWish,
+  PlanWishDate,
+  PlanWishSurprise,
+  ReactToWish,
+  RemoveWishReaction,
+  UpdateWish,
+  WishlistViews,
+} from '@/modules/couples/application/use-cases/wishlist';
+import {
   CreateCustomOccasion,
   CreateMoment,
   DeleteCustomOccasion,
@@ -183,6 +202,7 @@ import {
 import { SequelizeSplitSnapSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-split-snap.repository';
 import { SequelizeCoDrawSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-codraw.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
+import { SequelizeWishlistRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-wishlist.repository';
 import {
   SequelizeCustomOccasionRepository,
   SequelizeMomentRepository,
@@ -473,6 +493,22 @@ export async function createContainer(
   let deleteMoment: DeleteMoment | undefined;
   let createCustomOccasion: CreateCustomOccasion | undefined;
   let deleteCustomOccasion: DeleteCustomOccasion | undefined;
+  let getWishlist: GetWishlist | undefined;
+  let getWish: GetWish | undefined;
+  let createWish: CreateWish | undefined;
+  let updateWish: UpdateWish | undefined;
+  let deleteWish: DeleteWish | undefined;
+  let changeWishStatus: ChangeWishStatus | undefined;
+  let reactToWish: ReactToWish | undefined;
+  let removeWishReaction: RemoveWishReaction | undefined;
+  let commentOnWish: CommentOnWish | undefined;
+  let deleteWishComment: DeleteWishComment | undefined;
+  let confirmWishMatch: ConfirmWishMatch | undefined;
+  let planWishSurprise: PlanWishSurprise | undefined;
+  let endWishSurprise: EndWishSurprise | undefined;
+  let pickRandomWish: PickRandomWish | undefined;
+  let completeWish: CompleteWish | undefined;
+  let planWishDate: PlanWishDate | undefined;
   let getWatchParty: GetWatchParty | undefined;
   let setWatchShow: SetWatchShow | undefined;
   let setWatchReady: SetWatchReady | undefined;
@@ -506,6 +542,7 @@ export async function createContainer(
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
   const capsules = new SequelizeCapsuleRepository(sequelize);
+  const wishes = new SequelizeWishlistRepository(sequelize);
   const momentsRepo = new SequelizeMomentRepository(sequelize);
   const occasionsRepo = new SequelizeCustomOccasionRepository(sequelize);
   const watchParties = new SequelizeWatchPartyRepository(sequelize);
@@ -716,6 +753,52 @@ export async function createContainer(
     unregisterPushToken: new UnregisterPushToken(pushDevices),
   });
 
+  if (config.features.wishlist) {
+    const wishlistViews = new WishlistViews({
+      wishes,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const wishlistDeps = {
+      wishes,
+      views: wishlistViews,
+      publisher: realtime,
+      presence: realtime,
+      notifier: pushNotifications,
+    };
+    getWishlist = new GetWishlist({ views: wishlistViews });
+    getWish = new GetWish({ views: wishlistViews });
+    createWish = new CreateWish(wishlistDeps);
+    updateWish = new UpdateWish(wishlistDeps);
+    deleteWish = new DeleteWish(wishlistDeps);
+    changeWishStatus = new ChangeWishStatus(wishlistDeps);
+    reactToWish = new ReactToWish(wishlistDeps);
+    removeWishReaction = new RemoveWishReaction(wishlistDeps);
+    commentOnWish = new CommentOnWish(wishlistDeps);
+    deleteWishComment = new DeleteWishComment(wishlistDeps);
+    confirmWishMatch = new ConfirmWishMatch(wishlistDeps);
+    planWishSurprise = new PlanWishSurprise(wishlistDeps);
+    endWishSurprise = new EndWishSurprise(wishlistDeps);
+    pickRandomWish = new PickRandomWish({ views: wishlistViews });
+    completeWish = new CompleteWish({
+      ...wishlistDeps,
+      createMemory: new CreateMemory({
+        unitOfWork,
+        couples,
+        users: userRepository,
+        publisher: realtime,
+        presence: realtime,
+        notifier: pushNotifications,
+        storage: objectStorage,
+        resolveMediaUrl: resolveAvatarUrl,
+      }),
+    });
+    planWishDate = new PlanWishDate({
+      ...wishlistDeps,
+      upsertMeetup: new UpsertMeetup({ unitOfWork, couples }),
+    });
+  }
+
   const coupleController = new CoupleController({
     createHome: new CreateHome({
       unitOfWork,
@@ -744,6 +827,7 @@ export async function createContainer(
       scratchSessions,
       splitSnapSessions,
       coDrawSessions,
+      wishes,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -833,6 +917,22 @@ export async function createContainer(
     deleteMoment,
     createCustomOccasion,
     deleteCustomOccasion,
+    getWishlist,
+    getWish,
+    createWish,
+    updateWish,
+    deleteWish,
+    changeWishStatus,
+    reactToWish,
+    removeWishReaction,
+    commentOnWish,
+    deleteWishComment,
+    confirmWishMatch,
+    planWishSurprise,
+    endWishSurprise,
+    pickRandomWish,
+    completeWish,
+    planWishDate,
   });
   const chatDeps = {
     unitOfWork,

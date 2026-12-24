@@ -15,6 +15,7 @@ import type { TelepathySessionRepository } from '@/modules/couples/domain/reposi
 import type { ScratchSessionRepository } from '@/modules/couples/domain/repositories/scratch-repository';
 import type { SplitSnapSessionRepository } from '@/modules/couples/domain/repositories/split-snap-repository';
 import type { CoDrawSessionRepository } from '@/modules/couples/domain/repositories/codraw-repository';
+import type { WishlistRepository } from '@/modules/couples/domain/repositories/wishlist-repository';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
   HOME_UNLINKED_EVENT,
@@ -83,6 +84,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedScratchHomes: string[] = [];
   const deletedSplitSnapHomes: string[] = [];
   const deletedCoDrawHomes: string[] = [];
+  const deletedWishlistHomes: string[] = [];
   const sent: Array<{ userId: string; event: string; payload: unknown }> = [];
   const notifications: Array<{ userId: string; notification: unknown }> = [];
   const enqueued: HomeCleanupJobData[] = [];
@@ -161,6 +163,11 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedCoDrawHomes.push(homeId);
       },
     } as unknown as CoDrawSessionRepository,
+    wishes: {
+      deleteByHomeId: async (homeId: string) => {
+        deletedWishlistHomes.push(homeId);
+      },
+    } as unknown as WishlistRepository,
     users: {
       findById: async () => null,
     } as unknown as UserRepository,
@@ -198,6 +205,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedScratchHomes,
     deletedSplitSnapHomes,
     deletedCoDrawHomes,
+    deletedWishlistHomes,
     sent,
     notifications,
     enqueued,
@@ -225,6 +233,7 @@ describe('UnlinkHome', () => {
     expect(rig.deletedScratchHomes).toEqual([HOME_ID]);
     expect(rig.deletedSplitSnapHomes).toEqual([HOME_ID]);
     expect(rig.deletedCoDrawHomes).toEqual([HOME_ID]);
+    expect(rig.deletedWishlistHomes).toEqual([HOME_ID]);
     expect(rig.enqueued).toEqual([
       { homeId: HOME_ID, requestedBy: USER_A, requestedAt: NOW.toISOString() },
     ]);

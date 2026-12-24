@@ -90,6 +90,24 @@ import type {
   OpenCapsule,
 } from '@/modules/couples/application/use-cases/capsule';
 import type {
+  ChangeWishStatus,
+  CommentOnWish,
+  CompleteWish,
+  ConfirmWishMatch,
+  CreateWish,
+  DeleteWish,
+  DeleteWishComment,
+  EndWishSurprise,
+  GetWish,
+  GetWishlist,
+  PickRandomWish,
+  PlanWishDate,
+  PlanWishSurprise,
+  ReactToWish,
+  RemoveWishReaction,
+  UpdateWish,
+} from '@/modules/couples/application/use-cases/wishlist';
+import type {
   CreateCustomOccasion,
   CreateMoment,
   DeleteCustomOccasion,
@@ -102,6 +120,18 @@ import type {
   CreateMemoryBody,
   CapsuleCreateBody,
   CapsuleParams,
+  WishCommentBody,
+  WishCommentParams,
+  WishCompleteBody,
+  WishCreateBody,
+  WishMatchParams,
+  WishParams,
+  WishPlanBody,
+  WishRandomQuery,
+  WishReactionBody,
+  WishStatusBody,
+  WishSurpriseBody,
+  WishUpdateBody,
   CustomOccasionBody,
   CustomOccasionParams,
   DecisionAskBody,
@@ -199,6 +229,22 @@ export class CoupleController {
       deleteMoment?: DeleteMoment;
       createCustomOccasion?: CreateCustomOccasion;
       deleteCustomOccasion?: DeleteCustomOccasion;
+      getWishlist?: GetWishlist;
+      getWish?: GetWish;
+      createWish?: CreateWish;
+      updateWish?: UpdateWish;
+      deleteWish?: DeleteWish;
+      changeWishStatus?: ChangeWishStatus;
+      reactToWish?: ReactToWish;
+      removeWishReaction?: RemoveWishReaction;
+      commentOnWish?: CommentOnWish;
+      deleteWishComment?: DeleteWishComment;
+      confirmWishMatch?: ConfirmWishMatch;
+      planWishSurprise?: PlanWishSurprise;
+      endWishSurprise?: EndWishSurprise;
+      pickRandomWish?: PickRandomWish;
+      completeWish?: CompleteWish;
+      planWishDate?: PlanWishDate;
     },
   ) {}
 
@@ -874,6 +920,251 @@ export class CoupleController {
       deleteMoment,
       createCustomOccasion,
       deleteCustomOccasion,
+    };
+  }
+
+  wishlistView = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireWishlist().getWishlist.execute({ userId: auth.userId });
+    sendSuccess(res, { message: 'Wishlist fetched successfully', data: view });
+  };
+
+  wishDetail = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const view = await this.requireWishlist().getWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+    });
+    sendSuccess(res, { message: 'Wish fetched successfully', data: view });
+  };
+
+  createWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as WishCreateBody;
+    const view = await this.requireWishlist().createWish.execute({
+      userId: auth.userId,
+      ...body,
+    });
+    sendSuccess(res, { status: 201, message: 'Wish created successfully', data: view });
+  };
+
+  updateWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = req.validated?.body as WishUpdateBody;
+    const view = await this.requireWishlist().updateWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      ...body,
+    });
+    sendSuccess(res, { message: 'Wish updated successfully', data: view });
+  };
+
+  deleteWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const view = await this.requireWishlist().deleteWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+    });
+    sendSuccess(res, { message: 'Wish deleted successfully', data: view });
+  };
+
+  changeWishStatus = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = req.validated?.body as WishStatusBody;
+    const view = await this.requireWishlist().changeWishStatus.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      status: body.status,
+    });
+    sendSuccess(res, { message: 'Wish status updated successfully', data: view });
+  };
+
+  reactToWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = req.validated?.body as WishReactionBody;
+    const view = await this.requireWishlist().reactToWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      reaction: body.reaction,
+    });
+    sendSuccess(res, { message: 'Wish reaction saved successfully', data: view });
+  };
+
+  removeWishReaction = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const view = await this.requireWishlist().removeWishReaction.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+    });
+    sendSuccess(res, { message: 'Wish reaction removed successfully', data: view });
+  };
+
+  commentOnWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = req.validated?.body as WishCommentBody;
+    const view = await this.requireWishlist().commentOnWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      body: body.body,
+    });
+    sendSuccess(res, { status: 201, message: 'Wish comment added successfully', data: view });
+  };
+
+  deleteWishComment = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishCommentParams;
+    const view = await this.requireWishlist().deleteWishComment.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      commentId: params.commentId,
+    });
+    sendSuccess(res, { message: 'Wish comment deleted successfully', data: view });
+  };
+
+  confirmWishMatch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishMatchParams;
+    const view = await this.requireWishlist().confirmWishMatch.execute({
+      userId: auth.userId,
+      matchId: params.matchId,
+    });
+    sendSuccess(res, { message: 'Mutual dream confirmed successfully', data: view });
+  };
+
+  dismissWishMatch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishMatchParams;
+    const view = await this.requireWishlist().confirmWishMatch.execute({
+      userId: auth.userId,
+      matchId: params.matchId,
+      dismiss: true,
+    });
+    sendSuccess(res, { message: 'Mutual dream dismissed successfully', data: view });
+  };
+
+  planWishSurprise = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = (req.validated?.body as WishSurpriseBody | undefined) ?? {};
+    const view = await this.requireWishlist().planWishSurprise.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      status: body.status,
+    });
+    sendSuccess(res, { message: 'Surprise plan saved successfully', data: view });
+  };
+
+  endWishSurprise = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const view = await this.requireWishlist().endWishSurprise.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+    });
+    sendSuccess(res, { message: 'Surprise plan ended successfully', data: view });
+  };
+
+  randomWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = (req.validated?.query as WishRandomQuery | undefined) ?? {};
+    const excludeIds = query.exclude
+      ? query.exclude.split(',').map((id) => id.trim()).filter(Boolean)
+      : [];
+    const view = await this.requireWishlist().pickRandomWish.execute({
+      userId: auth.userId,
+      excludeIds,
+    });
+    sendSuccess(res, { message: 'Random wish picked successfully', data: view });
+  };
+
+  completeWish = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = (req.validated?.body as WishCompleteBody | undefined) ?? {};
+    const view = await this.requireWishlist().completeWish.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      mediaKey: body.mediaKey,
+      note: body.note,
+    });
+    sendSuccess(res, { message: 'Wish completed successfully', data: view });
+  };
+
+  planWishDate = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as WishParams;
+    const body = req.validated?.body as WishPlanBody;
+    const view = await this.requireWishlist().planWishDate.execute({
+      userId: auth.userId,
+      wishId: params.wishId,
+      meetupAt: new Date(body.meetupAt),
+    });
+    sendSuccess(res, { message: 'Wish planned as a date successfully', data: view });
+  };
+
+  private requireWishlist(): {
+    getWishlist: GetWishlist;
+    getWish: GetWish;
+    createWish: CreateWish;
+    updateWish: UpdateWish;
+    deleteWish: DeleteWish;
+    changeWishStatus: ChangeWishStatus;
+    reactToWish: ReactToWish;
+    removeWishReaction: RemoveWishReaction;
+    commentOnWish: CommentOnWish;
+    deleteWishComment: DeleteWishComment;
+    confirmWishMatch: ConfirmWishMatch;
+    planWishSurprise: PlanWishSurprise;
+    endWishSurprise: EndWishSurprise;
+    pickRandomWish: PickRandomWish;
+    completeWish: CompleteWish;
+    planWishDate: PlanWishDate;
+  } {
+    const deps = this.dependencies;
+    if (
+      !deps.getWishlist ||
+      !deps.getWish ||
+      !deps.createWish ||
+      !deps.updateWish ||
+      !deps.deleteWish ||
+      !deps.changeWishStatus ||
+      !deps.reactToWish ||
+      !deps.removeWishReaction ||
+      !deps.commentOnWish ||
+      !deps.deleteWishComment ||
+      !deps.confirmWishMatch ||
+      !deps.planWishSurprise ||
+      !deps.endWishSurprise ||
+      !deps.pickRandomWish ||
+      !deps.completeWish ||
+      !deps.planWishDate
+    ) {
+      throw new NotFoundError('Wishlist is not available');
+    }
+    return {
+      getWishlist: deps.getWishlist,
+      getWish: deps.getWish,
+      createWish: deps.createWish,
+      updateWish: deps.updateWish,
+      deleteWish: deps.deleteWish,
+      changeWishStatus: deps.changeWishStatus,
+      reactToWish: deps.reactToWish,
+      removeWishReaction: deps.removeWishReaction,
+      commentOnWish: deps.commentOnWish,
+      deleteWishComment: deps.deleteWishComment,
+      confirmWishMatch: deps.confirmWishMatch,
+      planWishSurprise: deps.planWishSurprise,
+      endWishSurprise: deps.endWishSurprise,
+      pickRandomWish: deps.pickRandomWish,
+      completeWish: deps.completeWish,
+      planWishDate: deps.planWishDate,
     };
   }
 

@@ -51,6 +51,7 @@ describe('feature flags', () => {
       scratchOff: true,
       splitSnap: true,
       coDraw: true,
+      wishlist: true,
     });
     expect(config.storage).toEqual({ driver: 'local', directory: 'storage' });
   });
@@ -101,6 +102,7 @@ describe('feature flags', () => {
         scratchOff: false,
         splitSnap: false,
         coDraw: false,
+        wishlist: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -126,6 +128,7 @@ describe('feature flags', () => {
         scratchOff: false,
         splitSnap: false,
         coDraw: false,
+        wishlist: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -150,6 +153,7 @@ describe('feature flags', () => {
         scratchOff: false,
         splitSnap: false,
         coDraw: false,
+        wishlist: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,

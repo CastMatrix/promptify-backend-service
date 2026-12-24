@@ -14,6 +14,7 @@ export interface FeatureFlags {
   scratchOff: boolean;
   splitSnap: boolean;
   coDraw: boolean;
+  wishlist: boolean;
 }
 
 export interface VinylLimits {

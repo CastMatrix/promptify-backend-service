@@ -28,6 +28,7 @@ import { initTelepathyModels } from '@/modules/couples/infrastructure/persistenc
 import { initScratchModels } from '@/modules/couples/infrastructure/persistence/models/scratch.model';
 import { initSplitSnapModels } from '@/modules/couples/infrastructure/persistence/models/split-snap.model';
 import { initCoDrawModels } from '@/modules/couples/infrastructure/persistence/models/codraw.model';
+import { initWishlistModels } from '@/modules/couples/infrastructure/persistence/models/wishlist.model';
 import { initChatModels } from '@/modules/couples/infrastructure/persistence/models/chat.model';
 import { initSpotifyModels } from '@/modules/spotify/infrastructure/persistence/models/spotify-connection.model';
 import { initVinylModels } from '@/modules/vinyl/infrastructure/persistence/models/vinyl.model';
@@ -54,6 +55,7 @@ export function initializeModels(sequelize: Sequelize): void {
   initScratchModels(sequelize);
   initSplitSnapModels(sequelize);
   initCoDrawModels(sequelize);
+  initWishlistModels(sequelize);
   initChatModels(sequelize);
   initSpotifyModels(sequelize);
   initVinylModels(sequelize);

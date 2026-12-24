@@ -40,6 +40,18 @@ import {
   codrawStrokeBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
+  wishCommentBodySchema,
+  wishCommentParamsSchema,
+  wishCompleteBodySchema,
+  wishCreateBodySchema,
+  wishMatchParamsSchema,
+  wishParamsSchema,
+  wishPlanBodySchema,
+  wishRandomQuerySchema,
+  wishReactionBodySchema,
+  wishStatusBodySchema,
+  wishSurpriseBodySchema,
+  wishUpdateBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
 
 export function createCoupleRouter(input: {
@@ -175,6 +187,92 @@ export function createCoupleRouter(input: {
   );
   router.post('/current/codraw/undo', asyncHandler(input.controller.undoCoDrawStroke));
   router.post('/current/codraw/clear', asyncHandler(input.controller.clearCoDraw));
+  router.get('/current/wishlist', asyncHandler(input.controller.wishlistView));
+  router.get(
+    '/current/wishlist/random',
+    validate({ query: wishRandomQuerySchema }),
+    asyncHandler(input.controller.randomWish),
+  );
+  router.post(
+    '/current/wishlist/wishes',
+    validate({ body: wishCreateBodySchema }),
+    asyncHandler(input.controller.createWish),
+  );
+  router.get(
+    '/current/wishlist/wishes/:wishId',
+    validate({ params: wishParamsSchema }),
+    asyncHandler(input.controller.wishDetail),
+  );
+  router.patch(
+    '/current/wishlist/wishes/:wishId',
+    validate({ params: wishParamsSchema, body: wishUpdateBodySchema }),
+    asyncHandler(input.controller.updateWish),
+  );
+  router.delete(
+    '/current/wishlist/wishes/:wishId',
+    validate({ params: wishParamsSchema }),
+    asyncHandler(input.controller.deleteWish),
+  );
+  router.patch(
+    '/current/wishlist/wishes/:wishId/status',
+    validate({ params: wishParamsSchema, body: wishStatusBodySchema }),
+    asyncHandler(input.controller.changeWishStatus),
+  );
+  router.post(
+    '/current/wishlist/wishes/:wishId/reactions',
+    validate({ params: wishParamsSchema, body: wishReactionBodySchema }),
+    asyncHandler(input.controller.reactToWish),
+  );
+  router.delete(
+    '/current/wishlist/wishes/:wishId/reactions',
+    validate({ params: wishParamsSchema }),
+    asyncHandler(input.controller.removeWishReaction),
+  );
+  router.post(
+    '/current/wishlist/wishes/:wishId/comments',
+    validate({ params: wishParamsSchema, body: wishCommentBodySchema }),
+    asyncHandler(input.controller.commentOnWish),
+  );
+  router.delete(
+    '/current/wishlist/wishes/:wishId/comments/:commentId',
+    validate({ params: wishCommentParamsSchema }),
+    asyncHandler(input.controller.deleteWishComment),
+  );
+  router.post(
+    '/current/wishlist/matches/:matchId/confirm',
+    validate({ params: wishMatchParamsSchema }),
+    asyncHandler(input.controller.confirmWishMatch),
+  );
+  router.post(
+    '/current/wishlist/matches/:matchId/dismiss',
+    validate({ params: wishMatchParamsSchema }),
+    asyncHandler(input.controller.dismissWishMatch),
+  );
+  router.post(
+    '/current/wishlist/wishes/:wishId/surprise',
+    validate({ params: wishParamsSchema, body: wishSurpriseBodySchema }),
+    asyncHandler(input.controller.planWishSurprise),
+  );
+  router.patch(
+    '/current/wishlist/wishes/:wishId/surprise',
+    validate({ params: wishParamsSchema, body: wishSurpriseBodySchema }),
+    asyncHandler(input.controller.planWishSurprise),
+  );
+  router.delete(
+    '/current/wishlist/wishes/:wishId/surprise',
+    validate({ params: wishParamsSchema }),
+    asyncHandler(input.controller.endWishSurprise),
+  );
+  router.post(
+    '/current/wishlist/wishes/:wishId/complete',
+    validate({ params: wishParamsSchema, body: wishCompleteBodySchema }),
+    asyncHandler(input.controller.completeWish),
+  );
+  router.post(
+    '/current/wishlist/wishes/:wishId/plan',
+    validate({ params: wishParamsSchema, body: wishPlanBodySchema }),
+    asyncHandler(input.controller.planWishDate),
+  );
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
     '/current/capsules',

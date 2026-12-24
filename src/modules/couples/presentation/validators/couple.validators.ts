@@ -307,6 +307,96 @@ export const capsuleParamsSchema = z.object({
   capsuleId: z.string().uuid(),
 });
 
+const wishWriteFields = {
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).optional(),
+  category: z.enum(['places', 'experiences', 'things', 'future']),
+  ownership: z.enum(['me', 'partner', 'both']).optional(),
+  visibility: z.enum(['private', 'shared', 'secret']).optional(),
+  priority: z.enum(['someday', 'soon', 'must']).optional(),
+  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  estimatedBudget: z.number().int().min(0).max(10_000_000).optional(),
+  currency: z.string().trim().max(8).optional(),
+  location: z.string().trim().max(120).optional(),
+  personalNote: z.string().trim().max(280).optional(),
+  coverKey: z.string().trim().min(1).max(512).optional(),
+  mediaKeys: z.array(z.string().trim().min(1).max(512)).max(6).optional(),
+};
+
+export const wishCreateBodySchema = z.object(wishWriteFields).strict();
+
+export const wishUpdateBodySchema = z
+  .object({
+    title: wishWriteFields.title.optional(),
+    description: wishWriteFields.description,
+    category: wishWriteFields.category.optional(),
+    ownership: wishWriteFields.ownership,
+    visibility: wishWriteFields.visibility,
+    priority: wishWriteFields.priority,
+    targetDate: wishWriteFields.targetDate,
+    estimatedBudget: wishWriteFields.estimatedBudget,
+    currency: wishWriteFields.currency,
+    location: wishWriteFields.location,
+    personalNote: wishWriteFields.personalNote,
+    coverKey: wishWriteFields.coverKey,
+    mediaKeys: wishWriteFields.mediaKeys,
+  })
+  .strict();
+
+export const wishParamsSchema = z.object({
+  wishId: z.string().uuid(),
+});
+
+export const wishCommentParamsSchema = z.object({
+  wishId: z.string().uuid(),
+  commentId: z.string().uuid(),
+});
+
+export const wishMatchParamsSchema = z.object({
+  matchId: z.string().uuid(),
+});
+
+export const wishStatusBodySchema = z
+  .object({
+    status: z.enum(['dreamed', 'planning', 'in_progress', 'completed']),
+  })
+  .strict();
+
+export const wishReactionBodySchema = z
+  .object({
+    reaction: z.enum(['love', 'emotional', 'excited', 'want', 'dreamy']),
+  })
+  .strict();
+
+export const wishCommentBodySchema = z
+  .object({
+    body: z.string().trim().min(1).max(280),
+  })
+  .strict();
+
+export const wishSurpriseBodySchema = z
+  .object({
+    status: z.enum(['planning', 'purchased', 'ready']).optional(),
+  })
+  .strict();
+
+export const wishCompleteBodySchema = z
+  .object({
+    mediaKey: z.string().trim().min(1).max(512).optional(),
+    note: z.string().trim().max(280).optional(),
+  })
+  .strict();
+
+export const wishPlanBodySchema = z
+  .object({
+    meetupAt: z.string().datetime(),
+  })
+  .strict();
+
+export const wishRandomQuerySchema = z.object({
+  exclude: z.string().max(800).optional(),
+});
+
 /** REST body for saving a special moment (preset or custom occasion). */
 export const momentCreateBodySchema = z
   .object({
@@ -365,6 +455,18 @@ export type CodrawStrokeBody = z.infer<typeof codrawStrokeBodySchema>;
 export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
 export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;
+export type WishCreateBody = z.infer<typeof wishCreateBodySchema>;
+export type WishUpdateBody = z.infer<typeof wishUpdateBodySchema>;
+export type WishParams = z.infer<typeof wishParamsSchema>;
+export type WishCommentParams = z.infer<typeof wishCommentParamsSchema>;
+export type WishMatchParams = z.infer<typeof wishMatchParamsSchema>;
+export type WishStatusBody = z.infer<typeof wishStatusBodySchema>;
+export type WishReactionBody = z.infer<typeof wishReactionBodySchema>;
+export type WishCommentBody = z.infer<typeof wishCommentBodySchema>;
+export type WishSurpriseBody = z.infer<typeof wishSurpriseBodySchema>;
+export type WishCompleteBody = z.infer<typeof wishCompleteBodySchema>;
+export type WishPlanBody = z.infer<typeof wishPlanBodySchema>;
+export type WishRandomQuery = z.infer<typeof wishRandomQuerySchema>;
 export type MomentCreateBody = z.infer<typeof momentCreateBodySchema>;
 export type CustomOccasionBody = z.infer<typeof customOccasionBodySchema>;
 export type MomentParams = z.infer<typeof momentParamsSchema>;
