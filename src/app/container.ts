@@ -145,6 +145,13 @@ import {
   ScratchViews,
   SetScratchFoil,
 } from '@/modules/couples/application/use-cases/scratch';
+import {
+  GetSplitSnap,
+  ResetSplitSnap,
+  SplitSnapViews,
+  StartSplitSnap,
+  SubmitSplitSnap,
+} from '@/modules/couples/application/use-cases/split-snap';
 import { SequelizeLocationRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-location.repository';
 import { SequelizeBatteryRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-battery.repository';
 import { SequelizeDecisionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-decision.repository';
@@ -161,6 +168,7 @@ import {
   SequelizeScratchSessionRepository,
   SequelizeScratchSurpriseRepository,
 } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-scratch.repository';
+import { SequelizeSplitSnapSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-split-snap.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import {
   SequelizeCustomOccasionRepository,
@@ -470,6 +478,10 @@ export async function createContainer(
   let revealScratch: RevealScratch | undefined;
   let setScratchFoil: SetScratchFoil | undefined;
   let resetScratch: ResetScratch | undefined;
+  let getSplitSnap: GetSplitSnap | undefined;
+  let startSplitSnap: StartSplitSnap | undefined;
+  let submitSplitSnap: SubmitSplitSnap | undefined;
+  let resetSplitSnap: ResetSplitSnap | undefined;
   const locations = new SequelizeLocationRepository(sequelize);
   const batteries = new SequelizeBatteryRepository(sequelize);
   const decisions = new SequelizeDecisionRepository(sequelize);
@@ -483,6 +495,7 @@ export async function createContainer(
   const telepathySessions = new SequelizeTelepathySessionRepository();
   const scratchSurprises = new SequelizeScratchSurpriseRepository();
   const scratchSessions = new SequelizeScratchSessionRepository();
+  const splitSnapSessions = new SequelizeSplitSnapSessionRepository();
   if (config.features.locationSharing) {
     const locationViews = new LocationViews({
       locations,
@@ -597,6 +610,22 @@ export async function createContainer(
     setScratchFoil = new SetScratchFoil(scratchDeps);
     resetScratch = new ResetScratch(scratchDeps);
   }
+  if (config.features.splitSnap) {
+    const splitSnapViews = new SplitSnapViews({
+      sessions: splitSnapSessions,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const splitSnapDeps = {
+      sessions: splitSnapSessions,
+      views: splitSnapViews,
+      publisher: realtime,
+    };
+    getSplitSnap = new GetSplitSnap(splitSnapDeps);
+    startSplitSnap = new StartSplitSnap(splitSnapDeps);
+    submitSplitSnap = new SubmitSplitSnap(splitSnapDeps);
+    resetSplitSnap = new ResetSplitSnap(splitSnapDeps);
+  }
   if (config.features.timeCapsules) {
     const capsuleViews = new CapsuleViews({
       capsules,
@@ -665,6 +694,7 @@ export async function createContainer(
       triviaSessions,
       telepathySessions,
       scratchSessions,
+      splitSnapSessions,
       users: userRepository,
       publisher: realtime,
       presence: realtime,
@@ -737,6 +767,10 @@ export async function createContainer(
     revealScratch,
     setScratchFoil,
     resetScratch,
+    getSplitSnap,
+    startSplitSnap,
+    submitSplitSnap,
+    resetSplitSnap,
     getCapsules,
     createCapsule,
     openCapsule,

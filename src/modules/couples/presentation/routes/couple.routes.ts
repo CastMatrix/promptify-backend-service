@@ -36,6 +36,7 @@ import {
   telepathySubmitBodySchema,
   scratchFoilBodySchema,
   scratchPercentBodySchema,
+  splitSnapSubmitBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
 } from '@/modules/couples/presentation/validators/couple.validators';
@@ -157,6 +158,14 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.setScratchFoil),
   );
   router.post('/current/scratch/reset', asyncHandler(input.controller.resetScratch));
+  router.get('/current/split-snap', asyncHandler(input.controller.splitSnapView));
+  router.post('/current/split-snap/start', asyncHandler(input.controller.startSplitSnap));
+  router.post(
+    '/current/split-snap/submit',
+    validate({ body: splitSnapSubmitBodySchema }),
+    asyncHandler(input.controller.submitSplitSnap),
+  );
+  router.post('/current/split-snap/reset', asyncHandler(input.controller.resetSplitSnap));
   router.get('/current/capsules', asyncHandler(input.controller.capsuleView));
   router.post(
     '/current/capsules',

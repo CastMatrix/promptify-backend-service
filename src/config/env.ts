@@ -59,6 +59,7 @@ const environmentSchema = z
     TRIVIA_QUIZ_ENABLED: z.enum(['true', 'false']).default('true'),
     TELEPATHY_ENABLED: z.enum(['true', 'false']).default('true'),
     SCRATCH_OFF_ENABLED: z.enum(['true', 'false']).default('true'),
+    SPLIT_SNAP_ENABLED: z.enum(['true', 'false']).default('true'),
     NOMINATIM_USER_AGENT: z.string().trim().min(1).default('Promptify/1.0 (couple-app)'),
     WEATHER_PROVIDER: z.enum(['demo', 'open-meteo']).default('demo'),
     STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
@@ -439,6 +440,7 @@ export interface FeatureFlagsConfig {
   coupleTrivia: boolean;
   telepathy: boolean;
   scratchOff: boolean;
+  splitSnap: boolean;
 }
 
 export type StorageConfig =
@@ -599,6 +601,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
       coupleTrivia: env.TRIVIA_QUIZ_ENABLED === 'true',
       telepathy: env.TELEPATHY_ENABLED === 'true',
       scratchOff: env.SCRATCH_OFF_ENABLED === 'true',
+      splitSnap: env.SPLIT_SNAP_ENABLED === 'true',
     },
     storage,
     mediaUrlTtlSeconds: env.MEDIA_URL_TTL_SECONDS,

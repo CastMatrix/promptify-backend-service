@@ -223,6 +223,14 @@ export const scratchFoilBodySchema = z
   .object({ foilTheme: z.enum(['gold', 'silver', 'rose']) })
   .strict();
 
+/** REST body for posting a split-snap: the uploaded rear and front keys. */
+export const splitSnapSubmitBodySchema = z
+  .object({
+    frontKey: z.string().trim().min(8).max(512),
+    backKey: z.string().trim().min(8).max(512),
+  })
+  .strict();
+
 /** Socket payload for `walkie:signal`: one WebRTC negotiation message to relay to the partner. */
 export const walkieSignalPayloadSchema = z.union([
   z.object({ type: z.literal('offer'), sdp: z.string().min(1).max(20_000) }).strict(),
@@ -315,6 +323,7 @@ export type TriviaAnswerBody = z.infer<typeof triviaAnswerBodySchema>;
 export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
 export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
 export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;
+export type SplitSnapSubmitBody = z.infer<typeof splitSnapSubmitBodySchema>;
 export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;
 export type CapsuleParams = z.infer<typeof capsuleParamsSchema>;

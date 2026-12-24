@@ -12,6 +12,7 @@ export interface FeatureFlags {
   coupleTrivia: boolean;
   telepathy: boolean;
   scratchOff: boolean;
+  splitSnap: boolean;
 }
 
 export interface VinylLimits {

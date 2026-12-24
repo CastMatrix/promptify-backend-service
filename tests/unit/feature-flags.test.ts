@@ -49,6 +49,7 @@ describe('feature flags', () => {
       coupleTrivia: true,
       telepathy: true,
       scratchOff: true,
+      splitSnap: true,
     });
     expect(config.storage).toEqual({ driver: 'local', directory: 'storage' });
   });
@@ -97,6 +98,7 @@ describe('feature flags', () => {
         coupleTrivia: false,
         telepathy: false,
         scratchOff: false,
+        splitSnap: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -120,6 +122,7 @@ describe('feature flags', () => {
         coupleTrivia: false,
         telepathy: false,
         scratchOff: false,
+        splitSnap: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
@@ -142,6 +145,7 @@ describe('feature flags', () => {
         coupleTrivia: false,
         telepathy: false,
         scratchOff: false,
+        splitSnap: false,
       },
       realtimePath: '/socket.io',
       vinylLimits: VINYL_LIMITS,
