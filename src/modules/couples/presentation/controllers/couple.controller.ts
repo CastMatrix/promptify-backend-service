@@ -73,7 +73,9 @@ import type {
 } from '@/modules/couples/application/use-cases/scratch';
 import type {
   GetSplitSnap,
+  GetSplitSnapTimeline,
   ResetSplitSnap,
+  SetSplitSnapVault,
   StartSplitSnap,
   SubmitSplitSnap,
 } from '@/modules/couples/application/use-cases/split-snap';
@@ -172,7 +174,9 @@ import type {
   TelepathySubmitBody,
   ScratchFoilBody,
   ScratchPercentBody,
+  SplitSnapMemoryParams,
   SplitSnapSubmitBody,
+  SplitSnapVaultBody,
   CodrawStrokeBody,
   WatchReadyBody,
   WatchShowBody,
@@ -245,6 +249,8 @@ export class CoupleController {
       startSplitSnap?: StartSplitSnap;
       submitSplitSnap?: SubmitSplitSnap;
       resetSplitSnap?: ResetSplitSnap;
+      getSplitSnapTimeline?: GetSplitSnapTimeline;
+      setSplitSnapVault?: SetSplitSnapVault;
       getCoDraw?: GetCoDraw;
       addCoDrawStroke?: AddCoDrawStroke;
       undoCoDrawStroke?: UndoCoDrawStroke;
@@ -788,8 +794,8 @@ export class CoupleController {
     const body = req.validated?.body as SplitSnapSubmitBody;
     const view = await this.requireSplitSnap().submitSplitSnap.execute({
       userId: auth.userId,
-      frontKey: body.frontKey,
-      backKey: body.backKey,
+      mediaKey: body.mediaKey,
+      camera: body.camera,
     });
     sendSuccess(res, { message: 'Split-snap posted successfully', data: view });
   };
@@ -800,6 +806,35 @@ export class CoupleController {
       userId: auth.userId,
     });
     sendSuccess(res, { message: 'Split-snap reset successfully', data: view });
+  };
+
+  splitSnapTimeline = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireSplitSnap().getSplitSnapTimeline.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Split-snap timeline fetched successfully', data: view });
+  };
+
+  splitSnapVault = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireSplitSnap().getSplitSnapTimeline.execute({
+      userId: auth.userId,
+      vaultOnly: true,
+    });
+    sendSuccess(res, { message: 'Split-snap vault fetched successfully', data: view });
+  };
+
+  setSplitSnapVault = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as SplitSnapMemoryParams;
+    const body = req.validated?.body as SplitSnapVaultBody;
+    const view = await this.requireSplitSnap().setSplitSnapVault.execute({
+      userId: auth.userId,
+      memoryId: params.memoryId,
+      saved: body.saved,
+    });
+    sendSuccess(res, { message: 'Split-snap vault updated successfully', data: view });
   };
 
   coDrawView = async (req: Request, res: Response): Promise<void> => {
@@ -1578,13 +1613,35 @@ export class CoupleController {
     startSplitSnap: StartSplitSnap;
     submitSplitSnap: SubmitSplitSnap;
     resetSplitSnap: ResetSplitSnap;
+    getSplitSnapTimeline: GetSplitSnapTimeline;
+    setSplitSnapVault: SetSplitSnapVault;
   } {
-    const { getSplitSnap, startSplitSnap, submitSplitSnap, resetSplitSnap } =
-      this.dependencies;
-    if (!getSplitSnap || !startSplitSnap || !submitSplitSnap || !resetSplitSnap) {
+    const {
+      getSplitSnap,
+      startSplitSnap,
+      submitSplitSnap,
+      resetSplitSnap,
+      getSplitSnapTimeline,
+      setSplitSnapVault,
+    } = this.dependencies;
+    if (
+      !getSplitSnap ||
+      !startSplitSnap ||
+      !submitSplitSnap ||
+      !resetSplitSnap ||
+      !getSplitSnapTimeline ||
+      !setSplitSnapVault
+    ) {
       throw new NotFoundError('Split-snap is not available');
     }
-    return { getSplitSnap, startSplitSnap, submitSplitSnap, resetSplitSnap };
+    return {
+      getSplitSnap,
+      startSplitSnap,
+      submitSplitSnap,
+      resetSplitSnap,
+      getSplitSnapTimeline,
+      setSplitSnapVault,
+    };
   }
 
   private requireCoDraw(): {

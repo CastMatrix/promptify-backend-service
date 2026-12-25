@@ -60,6 +60,8 @@ const resources = {
       'wishlist.completed.body': 'You made this dream come true.',
       'memoryMap.shared.title': 'A memory was shared',
       'memoryMap.shared.body': 'Your partner added a place to Our Memories.',
+      'splitSnap.ready.title': 'Your Split Snap is ready',
+      'splitSnap.ready.body': 'See what you both captured.',
     },
   },
   ta: {

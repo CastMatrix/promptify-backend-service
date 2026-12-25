@@ -183,7 +183,9 @@ import {
 } from '@/modules/couples/application/use-cases/scratch';
 import {
   GetSplitSnap,
+  GetSplitSnapTimeline,
   ResetSplitSnap,
+  SetSplitSnapVault,
   SplitSnapViews,
   StartSplitSnap,
   SubmitSplitSnap,
@@ -216,7 +218,10 @@ import {
   SequelizeScratchSessionRepository,
   SequelizeScratchSurpriseRepository,
 } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-scratch.repository';
-import { SequelizeSplitSnapSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-split-snap.repository';
+import {
+  SequelizeSplitSnapMemoryRepository,
+  SequelizeSplitSnapSessionRepository,
+} from '@/modules/couples/infrastructure/persistence/repositories/sequelize-split-snap.repository';
 import { SequelizeCoDrawSessionRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-codraw.repository';
 import { SequelizeCapsuleRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-capsule.repository';
 import { SequelizeWishlistRepository } from '@/modules/couples/infrastructure/persistence/repositories/sequelize-wishlist.repository';
@@ -566,6 +571,8 @@ export async function createContainer(
   let startSplitSnap: StartSplitSnap | undefined;
   let submitSplitSnap: SubmitSplitSnap | undefined;
   let resetSplitSnap: ResetSplitSnap | undefined;
+  let getSplitSnapTimeline: GetSplitSnapTimeline | undefined;
+  let setSplitSnapVault: SetSplitSnapVault | undefined;
   let getCoDraw: GetCoDraw | undefined;
   let addCoDrawStroke: AddCoDrawStroke | undefined;
   let undoCoDrawStroke: UndoCoDrawStroke | undefined;
@@ -587,6 +594,7 @@ export async function createContainer(
   const scratchSurprises = new SequelizeScratchSurpriseRepository();
   const scratchSessions = new SequelizeScratchSessionRepository();
   const splitSnapSessions = new SequelizeSplitSnapSessionRepository();
+  const splitSnapMemories = new SequelizeSplitSnapMemoryRepository();
   const coDrawSessions = new SequelizeCoDrawSessionRepository();
   const coDrawPresence = new CoDrawPresence();
   if (config.features.locationSharing) {
@@ -703,22 +711,6 @@ export async function createContainer(
     setScratchFoil = new SetScratchFoil(scratchDeps);
     resetScratch = new ResetScratch(scratchDeps);
   }
-  if (config.features.splitSnap) {
-    const splitSnapViews = new SplitSnapViews({
-      sessions: splitSnapSessions,
-      couples,
-      resolveMediaUrl: resolveAvatarUrl,
-    });
-    const splitSnapDeps = {
-      sessions: splitSnapSessions,
-      views: splitSnapViews,
-      publisher: realtime,
-    };
-    getSplitSnap = new GetSplitSnap(splitSnapDeps);
-    startSplitSnap = new StartSplitSnap(splitSnapDeps);
-    submitSplitSnap = new SubmitSplitSnap(splitSnapDeps);
-    resetSplitSnap = new ResetSplitSnap(splitSnapDeps);
-  }
   if (config.features.coDraw) {
     const coDrawViews = new CoDrawViews({
       sessions: coDrawSessions,
@@ -782,6 +774,33 @@ export async function createContainer(
     sender: config.fcm ? new FcmPushSender(config.fcm, logger) : new LoggingPushSender(logger),
     logger,
   });
+  if (config.features.splitSnap) {
+    const splitSnapViews = new SplitSnapViews({
+      sessions: splitSnapSessions,
+      memories: splitSnapMemories,
+      couples,
+      resolveMediaUrl: resolveAvatarUrl,
+    });
+    const splitSnapDeps = {
+      sessions: splitSnapSessions,
+      memories: splitSnapMemories,
+      views: splitSnapViews,
+      publisher: realtime,
+      notifier: pushNotifications,
+    };
+    getSplitSnap = new GetSplitSnap(splitSnapDeps);
+    startSplitSnap = new StartSplitSnap(splitSnapDeps);
+    submitSplitSnap = new SubmitSplitSnap(splitSnapDeps);
+    resetSplitSnap = new ResetSplitSnap(splitSnapDeps);
+    getSplitSnapTimeline = new GetSplitSnapTimeline({
+      memories: splitSnapMemories,
+      views: splitSnapViews,
+    });
+    setSplitSnapVault = new SetSplitSnapVault({
+      memories: splitSnapMemories,
+      views: splitSnapViews,
+    });
+  }
   const pushTokenController = new PushTokenController({
     registerPushToken: new RegisterPushToken(pushDevices),
     unregisterPushToken: new UnregisterPushToken(pushDevices),
@@ -890,6 +909,7 @@ export async function createContainer(
       telepathySessions,
       scratchSessions,
       splitSnapSessions,
+      splitSnapMemories,
       coDrawSessions,
       wishes,
       memoryMaps,
@@ -969,6 +989,8 @@ export async function createContainer(
     startSplitSnap,
     submitSplitSnap,
     resetSplitSnap,
+    getSplitSnapTimeline,
+    setSplitSnapVault,
     getCoDraw,
     addCoDrawStroke,
     undoCoDrawStroke,

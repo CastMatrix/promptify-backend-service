@@ -36,7 +36,9 @@ import {
   telepathySubmitBodySchema,
   scratchFoilBodySchema,
   scratchPercentBodySchema,
+  splitSnapMemoryParamsSchema,
   splitSnapSubmitBodySchema,
+  splitSnapVaultBodySchema,
   codrawStrokeBodySchema,
   watchReadyBodySchema,
   watchShowBodySchema,
@@ -192,6 +194,13 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.submitSplitSnap),
   );
   router.post('/current/split-snap/reset', asyncHandler(input.controller.resetSplitSnap));
+  router.get('/current/split-snap/timeline', asyncHandler(input.controller.splitSnapTimeline));
+  router.get('/current/split-snap/vault', asyncHandler(input.controller.splitSnapVault));
+  router.post(
+    '/current/split-snap/memories/:memoryId/vault',
+    validate({ params: splitSnapMemoryParamsSchema, body: splitSnapVaultBodySchema }),
+    asyncHandler(input.controller.setSplitSnapVault),
+  );
   router.get('/current/codraw', asyncHandler(input.controller.coDrawView));
   router.post(
     '/current/codraw/stroke',

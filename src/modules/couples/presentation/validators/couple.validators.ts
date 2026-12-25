@@ -223,11 +223,21 @@ export const scratchFoilBodySchema = z
   .object({ foilTheme: z.enum(['gold', 'silver', 'rose']) })
   .strict();
 
-/** REST body for posting a split-snap: the uploaded rear and front keys. */
+/** REST body for posting a split-snap: one uploaded photo and the camera used. */
 export const splitSnapSubmitBodySchema = z
   .object({
-    frontKey: z.string().trim().min(8).max(512),
-    backKey: z.string().trim().min(8).max(512),
+    mediaKey: z.string().trim().min(8).max(512),
+    camera: z.enum(['front', 'back']),
+  })
+  .strict();
+
+export const splitSnapMemoryParamsSchema = z.object({
+  memoryId: z.string().uuid(),
+});
+
+export const splitSnapVaultBodySchema = z
+  .object({
+    saved: z.boolean(),
   })
   .strict();
 
@@ -569,6 +579,8 @@ export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
 export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
 export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;
 export type SplitSnapSubmitBody = z.infer<typeof splitSnapSubmitBodySchema>;
+export type SplitSnapMemoryParams = z.infer<typeof splitSnapMemoryParamsSchema>;
+export type SplitSnapVaultBody = z.infer<typeof splitSnapVaultBodySchema>;
 export type CodrawStrokeBody = z.infer<typeof codrawStrokeBodySchema>;
 export type WalkieSignalBody = z.infer<typeof walkieSignalPayloadSchema>;
 export type CapsuleCreateBody = z.infer<typeof capsuleCreateBodySchema>;

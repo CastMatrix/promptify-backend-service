@@ -160,6 +160,9 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
         deletedSplitSnapHomes.push(homeId);
       },
     } as unknown as SplitSnapSessionRepository,
+    splitSnapMemories: {
+      deleteByHomeId: async () => undefined,
+    } as unknown as import('@/modules/couples/domain/repositories/split-snap-repository').SplitSnapMemoryRepository,
     coDrawSessions: {
       deleteByHomeId: async (homeId: string) => {
         deletedCoDrawHomes.push(homeId);

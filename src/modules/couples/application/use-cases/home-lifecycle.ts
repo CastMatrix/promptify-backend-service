@@ -14,7 +14,10 @@ import type { WatchPartyRepository } from '@/modules/couples/domain/repositories
 import type { TriviaSessionRepository } from '@/modules/couples/domain/repositories/trivia-repository';
 import type { TelepathySessionRepository } from '@/modules/couples/domain/repositories/telepathy-repository';
 import type { ScratchSessionRepository } from '@/modules/couples/domain/repositories/scratch-repository';
-import type { SplitSnapSessionRepository } from '@/modules/couples/domain/repositories/split-snap-repository';
+import type {
+  SplitSnapMemoryRepository,
+  SplitSnapSessionRepository,
+} from '@/modules/couples/domain/repositories/split-snap-repository';
 import type { CoDrawSessionRepository } from '@/modules/couples/domain/repositories/codraw-repository';
 import type { WishlistRepository } from '@/modules/couples/domain/repositories/wishlist-repository';
 import type { MemoryMapRepository } from '@/modules/couples/domain/repositories/memory-map-repository';
@@ -179,6 +182,7 @@ export class UnlinkHome {
       telepathySessions: TelepathySessionRepository;
       scratchSessions: ScratchSessionRepository;
       splitSnapSessions: SplitSnapSessionRepository;
+      splitSnapMemories: SplitSnapMemoryRepository;
       coDrawSessions: CoDrawSessionRepository;
       wishes: WishlistRepository;
       memoryMaps: MemoryMapRepository;
@@ -216,6 +220,7 @@ export class UnlinkHome {
       await this.dependencies.telepathySessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.scratchSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.splitSnapSessions.deleteByHomeId(home.id, ctx);
+      await this.dependencies.splitSnapMemories.deleteByHomeId(home.id, ctx);
       await this.dependencies.coDrawSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.wishes.deleteByHomeId(home.id, ctx);
       await this.dependencies.memoryMaps.deleteByHomeId(home.id, ctx);
