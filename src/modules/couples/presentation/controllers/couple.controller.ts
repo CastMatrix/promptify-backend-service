@@ -131,6 +131,7 @@ import type {
   DeleteCustomOccasion,
   DeleteMoment,
   GetMoments,
+  RespondToMoment,
 } from '@/modules/couples/application/use-cases/moment';
 import type {
   AnswerBody,
@@ -168,6 +169,7 @@ import type {
   DecisionAskBody,
   MomentCreateBody,
   MomentParams,
+  MomentResponseBody,
   DecisionIdeaParams,
   DecisionTitleBody,
   TriviaAnswerBody,
@@ -262,6 +264,7 @@ export class CoupleController {
       getMoments?: GetMoments;
       createMoment?: CreateMoment;
       deleteMoment?: DeleteMoment;
+      respondToMoment?: RespondToMoment;
       createCustomOccasion?: CreateCustomOccasion;
       deleteCustomOccasion?: DeleteCustomOccasion;
       getWishlist?: GetWishlist;
@@ -934,8 +937,31 @@ export class CoupleController {
       occurredAt: body.occurredAt,
       mediaType: body.mediaType,
       mediaKey: body.mediaKey,
+      category: body.category,
+      template: body.template,
+      locationName: body.locationName,
+      stickers: body.stickers,
+      media: body.media,
     });
     sendSuccess(res, { status: 201, message: 'Moment saved successfully', data: view });
+  };
+
+  respondToMoment = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const params = req.validated?.params as MomentParams;
+    const body = req.validated?.body as MomentResponseBody;
+    const { respondToMoment } = this.dependencies;
+    if (!respondToMoment) {
+      throw new NotFoundError('Special moments are not available');
+    }
+    const view = await respondToMoment.execute({
+      userId: auth.userId,
+      momentId: params.momentId,
+      favorite: body.favorite,
+      reaction: body.reaction,
+      comment: body.comment,
+    });
+    sendSuccess(res, { message: 'Moment updated successfully', data: view });
   };
 
   deleteMoment = async (req: Request, res: Response): Promise<void> => {

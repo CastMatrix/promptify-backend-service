@@ -5,11 +5,13 @@ import {
   DeleteMoment,
   GetMoments,
   MomentViews,
+  RespondToMoment,
   MOMENT_UPDATE_EVENT,
   type MomentsView,
 } from '@/modules/couples/application/use-cases/moment';
 import type {
   CustomOccasionRecord,
+  MomentResponseRecord,
   SpecialMomentRecord,
 } from '@/modules/couples/domain/moment';
 import type {
@@ -34,7 +36,21 @@ const home = {
 
 function fakeMoments(): MomentRepository {
   const records = new Map<string, SpecialMomentRecord>();
+  const responses = new Map<string, MomentResponseRecord>();
   return {
+    listResponses: async (ids) =>
+      [...responses.values()].filter((response) => ids.includes(response.momentId)),
+    saveResponse: async (momentId, userId, patch) => {
+      const key = `${momentId}:${userId}`;
+      const current = responses.get(key) ?? {
+        momentId,
+        userId,
+        favorite: false,
+        reaction: null,
+        comment: null,
+      };
+      responses.set(key, { ...current, ...patch });
+    },
     insert: async (record) => {
       records.set(record.id, record);
     },
@@ -128,6 +144,7 @@ function setup() {
     sent,
     create: new CreateMoment(deps),
     del: new DeleteMoment(deps),
+    respond: new RespondToMoment(deps),
     createOccasion: new CreateCustomOccasion(deps),
     deleteOccasion: new DeleteCustomOccasion(deps),
     get: new GetMoments({ views }),
@@ -213,6 +230,89 @@ describe('CreateMoment sharing', () => {
       occurredAt: '2026-12-01T10:00:00.000Z',
     });
     expect(view.moments.map((m) => m.title)).toEqual(['Newer', 'Older']);
+  });
+});
+
+describe('keepsake details', () => {
+  it('keeps category, template, place, stickers and the whole gallery in order', async () => {
+    const rig = setup();
+    const view = await rig.create.execute({
+      ...baseMoment,
+      userId: USER_A,
+      category: 'adventure',
+      template: 'vintage',
+      locationName: ' Goa ',
+      stickers: ['🌊'],
+      media: [
+        { mediaKey: 'one.jpg', mediaType: 'photo' },
+        { mediaKey: 'two.mp4', mediaType: 'video' },
+      ],
+    });
+    expect(view.moments[0]).toMatchObject({
+      category: 'adventure',
+      template: 'vintage',
+      locationName: 'Goa',
+      stickers: ['🌊'],
+      mediaType: 'photo',
+      mediaUrl: 'signed://one.jpg',
+      media: [
+        { mediaType: 'photo', url: 'signed://one.jpg' },
+        { mediaType: 'video', url: 'signed://two.mp4' },
+      ],
+    });
+  });
+
+  it('refuses unknown categories and oversized galleries', async () => {
+    const rig = setup();
+    await expect(
+      rig.create.execute({ ...baseMoment, userId: USER_A, category: 'nope' }),
+    ).rejects.toMatchObject({ code: 'INVALID_MOMENT_CATEGORY' });
+    await expect(
+      rig.create.execute({
+        ...baseMoment,
+        userId: USER_A,
+        media: Array.from({ length: 9 }, (_, i) => ({
+          mediaKey: `${i}.jpg`,
+          mediaType: 'photo',
+        })),
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_MOMENT_MEDIA' });
+  });
+});
+
+describe('RespondToMoment', () => {
+  it('keeps each partner’s response separate and patches one field at a time', async () => {
+    const rig = setup();
+    const created = await rig.create.execute({ ...baseMoment, userId: USER_A });
+    const momentId = created.moments[0]!.id;
+    await rig.respond.execute({ userId: USER_B, momentId, reaction: '🥹' });
+    await rig.respond.execute({ userId: USER_B, momentId, comment: 'Again, please' });
+    const view = await rig.respond.execute({ userId: USER_A, momentId, favorite: true });
+
+    expect(view.moments[0]).toMatchObject({
+      favorite: true,
+      partnerFavorite: false,
+      myReaction: null,
+      partnerReaction: '🥹',
+      partnerComment: 'Again, please',
+    });
+    const cleared = await rig.respond.execute({ userId: USER_B, momentId, reaction: null });
+    expect(cleared.moments[0]).toMatchObject({
+      myReaction: null,
+      myComment: 'Again, please',
+      partnerFavorite: true,
+    });
+  });
+
+  it('hides moments outside the caller’s home', async () => {
+    const rig = setup();
+    await expect(
+      rig.respond.execute({
+        userId: USER_A,
+        momentId: '44444444-4444-4444-8444-444444444444',
+        favorite: true,
+      }),
+    ).rejects.toThrow('Moment not found');
   });
 });
 

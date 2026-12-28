@@ -143,6 +143,7 @@ import {
   DeleteMoment,
   GetMoments,
   MomentViews,
+  RespondToMoment,
 } from '@/modules/couples/application/use-cases/moment';
 import {
   RelayWalkieSignal,
@@ -514,6 +515,7 @@ export async function createContainer(
   let getMoments: GetMoments | undefined;
   let createMoment: CreateMoment | undefined;
   let deleteMoment: DeleteMoment | undefined;
+  let respondToMoment: RespondToMoment | undefined;
   let createCustomOccasion: CreateCustomOccasion | undefined;
   let deleteCustomOccasion: DeleteCustomOccasion | undefined;
   let getWishlist: GetWishlist | undefined;
@@ -765,6 +767,7 @@ export async function createContainer(
     getMoments = new GetMoments({ views: momentViews });
     createMoment = new CreateMoment(momentDeps);
     deleteMoment = new DeleteMoment(momentDeps);
+    respondToMoment = new RespondToMoment(momentDeps);
     createCustomOccasion = new CreateCustomOccasion(momentDeps);
     deleteCustomOccasion = new DeleteCustomOccasion(momentDeps);
   }
@@ -1002,6 +1005,7 @@ export async function createContainer(
     getMoments,
     createMoment,
     deleteMoment,
+    respondToMoment,
     createCustomOccasion,
     deleteCustomOccasion,
     getWishlist,

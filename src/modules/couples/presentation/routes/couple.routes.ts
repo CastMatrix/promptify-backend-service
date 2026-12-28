@@ -23,6 +23,7 @@ import {
   customOccasionParamsSchema,
   momentCreateBodySchema,
   momentParamsSchema,
+  momentResponseBodySchema,
   decisionIdeaParamsSchema,
   decisionTitleBodySchema,
   locationBodySchema,
@@ -396,6 +397,11 @@ export function createCoupleRouter(input: {
     '/current/moments/occasions/:occasionId',
     validate({ params: customOccasionParamsSchema }),
     asyncHandler(input.controller.deleteCustomOccasion),
+  );
+  router.put(
+    '/current/moments/:momentId/response',
+    validate({ params: momentParamsSchema, body: momentResponseBodySchema }),
+    asyncHandler(input.controller.respondToMoment),
   );
   router.delete(
     '/current/moments/:momentId',

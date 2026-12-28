@@ -12,7 +12,11 @@ import type {
 import {
   assertValidCustomOccasion,
   assertValidMoment,
+  assertValidMomentResponse,
+  type MomentCategory,
   type MomentMediaType,
+  type MomentResponsePatch,
+  type MomentTemplate,
 } from '@/modules/couples/domain/moment';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 
@@ -28,6 +32,17 @@ export interface MomentViewItem {
   occurredAt: string;
   mediaType: MomentMediaType | null;
   mediaUrl: string | null;
+  category: MomentCategory | null;
+  template: MomentTemplate | null;
+  locationName: string | null;
+  stickers: string[];
+  media: { mediaType: MomentMediaType; url: string | null }[];
+  favorite: boolean;
+  partnerFavorite: boolean;
+  myReaction: string | null;
+  partnerReaction: string | null;
+  myComment: string | null;
+  partnerComment: string | null;
   mine: boolean;
   createdAt: string;
 }
@@ -77,23 +92,52 @@ export class MomentViews {
       moments.listByHomeId(home.id),
       occasions.listByHomeId(home.id),
     ]);
+    const responses = await moments.listResponses(records.map((record) => record.id));
     const viewMoments = await Promise.all(
-      records.map(async (record) => ({
-        id: record.id,
-        emoji: record.emoji,
-        title: record.title,
-        note: record.note,
-        occasionRef: record.occasionRef,
-        occasionLabel: record.occasionLabel,
-        occurredAt: record.occurredAt.toISOString(),
-        mediaType: record.mediaType,
-        mediaUrl:
-          record.mediaKey && resolveMediaUrl
-            ? await resolveMediaUrl(record.mediaKey)
-            : null,
-        mine: record.authorUserId === viewerUserId,
-        createdAt: record.createdAt.toISOString(),
-      })),
+      records.map(async (record) => {
+        const attachments =
+          record.gallery.length > 0
+            ? record.gallery
+            : record.mediaKey && record.mediaType
+              ? [{ mediaKey: record.mediaKey, mediaType: record.mediaType }]
+              : [];
+        const media = await Promise.all(
+          attachments.map(async (item) => ({
+            mediaType: item.mediaType,
+            url: resolveMediaUrl ? await resolveMediaUrl(item.mediaKey) : null,
+          })),
+        );
+        const own = responses.find(
+          (response) => response.momentId === record.id && response.userId === viewerUserId,
+        );
+        const other = responses.find(
+          (response) => response.momentId === record.id && response.userId !== viewerUserId,
+        );
+        return {
+          id: record.id,
+          emoji: record.emoji,
+          title: record.title,
+          note: record.note,
+          occasionRef: record.occasionRef,
+          occasionLabel: record.occasionLabel,
+          occurredAt: record.occurredAt.toISOString(),
+          mediaType: record.mediaType,
+          mediaUrl: media[0]?.url ?? null,
+          category: record.category,
+          template: record.template,
+          locationName: record.locationName,
+          stickers: record.stickers,
+          media,
+          favorite: own?.favorite ?? false,
+          partnerFavorite: other?.favorite ?? false,
+          myReaction: own?.reaction ?? null,
+          partnerReaction: other?.reaction ?? null,
+          myComment: own?.comment ?? null,
+          partnerComment: other?.comment ?? null,
+          mine: record.authorUserId === viewerUserId,
+          createdAt: record.createdAt.toISOString(),
+        };
+      }),
     );
     return {
       moments: viewMoments,
@@ -152,6 +196,11 @@ export class CreateMoment {
     occurredAt: string | Date;
     mediaType?: MomentMediaType;
     mediaKey?: string;
+    category?: string;
+    template?: string;
+    locationName?: string;
+    stickers?: string[];
+    media?: { mediaKey: string; mediaType: string }[];
     now?: Date;
   }): Promise<MomentsView> {
     const { moments, views, publisher } = this.dependencies;
@@ -170,9 +219,33 @@ export class CreateMoment {
       occurredAt: normalized.occurredAt,
       mediaKey: normalized.mediaKey,
       mediaType: normalized.mediaType,
+      category: normalized.category,
+      template: normalized.template,
+      locationName: normalized.locationName,
+      stickers: normalized.stickers,
+      gallery: normalized.gallery,
       createdAt: now,
       updatedAt: now,
     });
+    await broadcastViews(views, home, publisher);
+    return views.viewFor(input.userId);
+  }
+}
+
+/** Saves the caller's own favourite, reaction or comment on any shared moment. */
+export class RespondToMoment {
+  constructor(private readonly dependencies: MutationDeps) {}
+
+  async execute(
+    input: { userId: string; momentId: string } & MomentResponsePatch,
+  ): Promise<MomentsView> {
+    const { moments, views, publisher } = this.dependencies;
+    const home = await views.requireHome(input.userId);
+    const record = await moments.findById(input.momentId);
+    if (!record || record.homeId !== home.id) {
+      throw new NotFoundError('Moment not found');
+    }
+    await moments.saveResponse(record.id, input.userId, assertValidMomentResponse(input));
     await broadcastViews(views, home, publisher);
     return views.viewFor(input.userId);
   }

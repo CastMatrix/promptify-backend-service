@@ -536,8 +536,39 @@ export const momentCreateBodySchema = z
     occurredAt: z.string().datetime(),
     mediaType: z.enum(['photo', 'video']).optional(),
     mediaKey: z.string().trim().min(1).max(512).optional(),
+    category: z
+      .enum(['first', 'celebration', 'little', 'adventure', 'loveNote', 'unexpected'])
+      .optional(),
+    template: z.enum(['polaroid', 'vintage', 'dreamy']).optional(),
+    locationName: z.string().trim().max(160).optional(),
+    stickers: z.array(z.string().trim().min(1).max(32)).max(6).optional(),
+    media: z
+      .array(
+        z
+          .object({
+            mediaKey: z.string().trim().min(1).max(512),
+            mediaType: z.enum(['photo', 'video']),
+          })
+          .strict(),
+      )
+      .max(8)
+      .optional(),
   })
   .strict();
+
+/** REST body for the caller's favourite / reaction / comment; null clears. */
+export const momentResponseBodySchema = z
+  .object({
+    favorite: z.boolean().optional(),
+    reaction: z.string().trim().max(32).nullable().optional(),
+    comment: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict()
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Nothing to update',
+  });
+
+export type MomentResponseBody = z.infer<typeof momentResponseBodySchema>;
 
 /** REST body for creating a couple-made occasion type. */
 export const customOccasionBodySchema = z

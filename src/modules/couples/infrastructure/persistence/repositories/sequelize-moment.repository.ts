@@ -1,10 +1,15 @@
 import type { Sequelize } from 'sequelize';
 import type { PersistenceContext } from '@/shared/domain/persistence-context';
 import { unwrapTransaction } from '@/shared/infrastructure/database/transaction';
-import type {
-  CustomOccasionRecord,
-  MomentMediaType,
-  SpecialMomentRecord,
+import {
+  MOMENT_CATEGORIES,
+  MOMENT_TEMPLATES,
+  type CustomOccasionRecord,
+  type MomentMediaItem,
+  type MomentMediaType,
+  type MomentResponsePatch,
+  type MomentResponseRecord,
+  type SpecialMomentRecord,
 } from '@/modules/couples/domain/moment';
 import type {
   CustomOccasionRepository,
@@ -12,10 +17,31 @@ import type {
 } from '@/modules/couples/domain/repositories/moment-repository';
 import {
   CustomOccasionModel,
+  MomentResponseModel,
   SpecialMomentModel,
   type CustomOccasionRow,
   type SpecialMomentRow,
 } from '@/modules/couples/infrastructure/persistence/models/moment.model';
+
+function readGallery(value: unknown): MomentMediaItem[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter(
+    (item): item is MomentMediaItem =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as MomentMediaItem).mediaKey === 'string' &&
+      ((item as MomentMediaItem).mediaType === 'photo' ||
+        (item as MomentMediaItem).mediaType === 'video'),
+  );
+}
+
+function readStickers(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
 
 function momentToDomain(row: SpecialMomentRow): SpecialMomentRecord {
   return {
@@ -33,6 +59,11 @@ function momentToDomain(row: SpecialMomentRow): SpecialMomentRecord {
       row.mediaType === 'photo' || row.mediaType === 'video'
         ? (row.mediaType as MomentMediaType)
         : null,
+    category: MOMENT_CATEGORIES.find((option) => option === row.category) ?? null,
+    template: MOMENT_TEMPLATES.find((option) => option === row.template) ?? null,
+    locationName: row.locationName,
+    stickers: readStickers(row.stickers),
+    gallery: readGallery(row.gallery),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -53,6 +84,50 @@ function occasionToDomain(row: CustomOccasionRow): CustomOccasionRecord {
 export class SequelizeMomentRepository implements MomentRepository {
   constructor(sequelize: Sequelize) {
     void sequelize;
+  }
+
+  async listResponses(
+    momentIds: string[],
+    ctx?: PersistenceContext,
+  ): Promise<MomentResponseRecord[]> {
+    if (momentIds.length === 0) {
+      return [];
+    }
+    const rows = await MomentResponseModel.findAll({
+      where: { momentId: momentIds },
+      transaction: unwrapTransaction(ctx),
+    });
+    return rows.map((row) => {
+      const { momentId, userId, favorite, reaction, comment } = row.get();
+      return { momentId, userId, favorite, reaction, comment };
+    });
+  }
+
+  async saveResponse(
+    momentId: string,
+    userId: string,
+    patch: MomentResponsePatch,
+    ctx?: PersistenceContext,
+  ): Promise<void> {
+    const now = new Date();
+    const transaction = unwrapTransaction(ctx);
+    const defaults = {
+      momentId,
+      userId,
+      favorite: false,
+      reaction: null,
+      comment: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await MomentResponseModel.bulkCreate([defaults], {
+      ignoreDuplicates: true,
+      transaction,
+    });
+    await MomentResponseModel.update(
+      { ...patch, updatedAt: now },
+      { where: { momentId, userId }, transaction },
+    );
   }
 
   async insert(
