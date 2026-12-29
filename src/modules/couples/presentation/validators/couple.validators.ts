@@ -541,6 +541,13 @@ export const momentCreateBodySchema = z
       .optional(),
     template: z.enum(['polaroid', 'vintage', 'dreamy']).optional(),
     locationName: z.string().trim().max(160).optional(),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
+    capturedAt: z.string().datetime().nullable().optional(),
+    locationSource: z
+      .enum(['photo_exif', 'manual_selection', 'current_location'])
+      .nullable()
+      .optional(),
     stickers: z.array(z.string().trim().min(1).max(32)).max(6).optional(),
     media: z
       .array(
@@ -548,6 +555,9 @@ export const momentCreateBodySchema = z
           .object({
             mediaKey: z.string().trim().min(1).max(512),
             mediaType: z.enum(['photo', 'video']),
+            capturedAt: z.string().datetime().nullable().optional(),
+            latitude: z.number().min(-90).max(90).nullable().optional(),
+            longitude: z.number().min(-180).max(180).nullable().optional(),
           })
           .strict(),
       )

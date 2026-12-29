@@ -940,6 +940,10 @@ export class CoupleController {
       category: body.category,
       template: body.template,
       locationName: body.locationName,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      capturedAt: body.capturedAt,
+      locationSource: body.locationSource,
       stickers: body.stickers,
       media: body.media,
     });

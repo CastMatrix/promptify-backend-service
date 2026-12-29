@@ -859,6 +859,7 @@ export async function createContainer(
     const memoryMapViews = new MemoryMapViews({
       maps: memoryMaps,
       couples,
+      moments: momentsRepo,
       resolveMediaUrl: resolveAvatarUrl,
     });
     const memoryMapDeps = {

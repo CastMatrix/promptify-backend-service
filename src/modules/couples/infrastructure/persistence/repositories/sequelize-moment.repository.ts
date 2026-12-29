@@ -3,6 +3,7 @@ import type { PersistenceContext } from '@/shared/domain/persistence-context';
 import { unwrapTransaction } from '@/shared/infrastructure/database/transaction';
 import {
   MOMENT_CATEGORIES,
+  MOMENT_LOCATION_SOURCES,
   MOMENT_TEMPLATES,
   type CustomOccasionRecord,
   type MomentMediaItem,
@@ -62,6 +63,11 @@ function momentToDomain(row: SpecialMomentRow): SpecialMomentRecord {
     category: MOMENT_CATEGORIES.find((option) => option === row.category) ?? null,
     template: MOMENT_TEMPLATES.find((option) => option === row.template) ?? null,
     locationName: row.locationName,
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
+    capturedAt: row.capturedAt ?? null,
+    locationSource:
+      MOMENT_LOCATION_SOURCES.find((option) => option === row.locationSource) ?? null,
     stickers: readStickers(row.stickers),
     gallery: readGallery(row.gallery),
     createdAt: row.createdAt,

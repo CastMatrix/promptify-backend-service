@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { NotFoundError, ValidationError } from '@/shared/errors/app-error';
 import type { CoupleRepository } from '@/modules/couples/domain/repositories/couple-repository';
 import type { MemoryMapRepository } from '@/modules/couples/domain/repositories/memory-map-repository';
+import type { MomentRepository } from '@/modules/couples/domain/repositories/moment-repository';
+import type { SpecialMomentRecord } from '@/modules/couples/domain/moment';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { partnerIdOf } from '@/modules/couples/domain/types';
 import {
@@ -80,6 +82,8 @@ export interface MapMemoryView {
   media: MapMediaView[];
   voiceUrl: string | null;
   voiceDurationMs: number | null;
+  source?: 'map' | 'moment';
+  momentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -200,6 +204,7 @@ export class MemoryMapViews {
     private readonly dependencies: {
       maps: MemoryMapRepository;
       couples: CoupleRepository;
+      moments?: MomentRepository;
       resolveMediaUrl?: MediaUrlResolver;
     },
   ) {}
@@ -252,8 +257,28 @@ export class MemoryMapViews {
         )
       : visible;
     const media = await this.dependencies.maps.listMedia(located.map((memory) => memory.id));
-    const memories = await Promise.all(
+    const mapMemories = await Promise.all(
       located.map((memory) => this.present(memory, userId, media)),
+    );
+
+    const pinnedMoments = this.dependencies.moments
+      ? (await this.dependencies.moments.listByHomeId(home.id)).filter(
+          (moment) => moment.latitude !== null && moment.longitude !== null,
+        )
+      : [];
+    const visibleMoments =
+      filter === 'all' || filter === 'ours'
+        ? pinnedMoments.filter(
+            (moment) =>
+              !bounds ||
+              inBounds(moment.latitude as number, moment.longitude as number, bounds),
+          )
+        : [];
+    const momentMemories = await Promise.all(
+      visibleMoments.map((moment) => this.presentMoment(moment, userId)),
+    );
+    const memories = [...mapMemories, ...momentMemories].sort((a, b) =>
+      b.memoryDate.localeCompare(a.memoryDate),
     );
     const journeys = await this.journeysFor(home, userId, records);
     const prefs = await this.dependencies.maps.findPrefs(userId);
@@ -261,12 +286,67 @@ export class MemoryMapViews {
       memories,
       journeys,
       counts: {
-        all: records.length,
+        all: records.length + pinnedMoments.length,
         mine: records.filter((memory) => ownershipOf(memory, userId) === 'mine').length,
         partner: records.filter((memory) => ownershipOf(memory, userId) === 'partner').length,
-        ours: records.filter((memory) => ownershipOf(memory, userId) === 'ours').length,
+        ours:
+          records.filter((memory) => ownershipOf(memory, userId) === 'ours').length +
+          pinnedMoments.length,
       },
       nearbyReminders: prefs?.nearbyReminders === true,
+    };
+  }
+
+  private async presentMoment(
+    moment: SpecialMomentRecord,
+    userId: string,
+  ): Promise<MapMemoryView> {
+    const attachments =
+      moment.gallery.length > 0
+        ? moment.gallery
+        : moment.mediaKey && moment.mediaType
+          ? [{ mediaKey: moment.mediaKey, mediaType: moment.mediaType }]
+          : [];
+    const media: MapMediaView[] = await Promise.all(
+      attachments.map(async (item, index) => ({
+        id: `${moment.id}:${index}`,
+        url: this.dependencies.resolveMediaUrl
+          ? await this.dependencies.resolveMediaUrl(item.mediaKey)
+          : null,
+        mediaType: item.mediaType,
+        capturedAt: item.capturedAt ?? null,
+        latitude: item.latitude ?? null,
+        longitude: item.longitude ?? null,
+      })),
+    );
+    return {
+      id: moment.id,
+      title: moment.title,
+      description: moment.note,
+      visibility: 'shared',
+      ownership: 'ours',
+      mine: moment.authorUserId === userId,
+      canEdit: false,
+      memoryDate: moment.occurredAt.toISOString().slice(0, 10),
+      capturedAt: moment.capturedAt ? moment.capturedAt.toISOString() : null,
+      latitude: moment.latitude,
+      longitude: moment.longitude,
+      altitude: null,
+      placeName: moment.locationName,
+      formattedAddress: null,
+      city: null,
+      region: null,
+      country: null,
+      locationSource: moment.locationSource ?? 'photo_exif',
+      collection: moment.occasionLabel,
+      coverUrl: media.find((item) => item.mediaType === 'photo')?.url ?? media[0]?.url ?? null,
+      media,
+      voiceUrl: null,
+      voiceDurationMs: null,
+      source: 'moment',
+      momentId: moment.id,
+      createdAt: moment.createdAt.toISOString(),
+      updatedAt: moment.updatedAt.toISOString(),
     };
   }
 

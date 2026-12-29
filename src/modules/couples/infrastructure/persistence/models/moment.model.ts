@@ -15,6 +15,10 @@ export interface SpecialMomentRow {
   category: string | null;
   template: string | null;
   locationName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  capturedAt: Date | null;
+  locationSource: string | null;
   stickers: unknown;
   gallery: unknown;
   createdAt: Date;
@@ -56,6 +60,10 @@ export class SpecialMomentModel extends Model<SpecialMomentRow> {
   declare category: string | null;
   declare template: string | null;
   declare locationName: string | null;
+  declare latitude: number | null;
+  declare longitude: number | null;
+  declare capturedAt: Date | null;
+  declare locationSource: string | null;
   declare stickers: unknown;
   declare gallery: unknown;
   declare createdAt: Date;
@@ -99,6 +107,10 @@ export function initMomentModels(sequelize: Sequelize): void {
       category: { type: DataTypes.STRING(24), allowNull: true },
       template: { type: DataTypes.STRING(16), allowNull: true },
       locationName: { type: DataTypes.STRING(160), allowNull: true, field: 'location_name' },
+      latitude: { type: DataTypes.DOUBLE, allowNull: true },
+      longitude: { type: DataTypes.DOUBLE, allowNull: true },
+      capturedAt: { type: DataTypes.DATE, allowNull: true, field: 'captured_at' },
+      locationSource: { type: DataTypes.STRING(32), allowNull: true, field: 'location_source' },
       stickers: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       gallery: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       createdAt: { type: DataTypes.DATE, allowNull: false, field: 'created_at' },

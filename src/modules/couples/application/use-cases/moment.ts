@@ -35,6 +35,10 @@ export interface MomentViewItem {
   category: MomentCategory | null;
   template: MomentTemplate | null;
   locationName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  capturedAt: string | null;
+  locationSource: string | null;
   stickers: string[];
   media: { mediaType: MomentMediaType; url: string | null }[];
   favorite: boolean;
@@ -126,6 +130,10 @@ export class MomentViews {
           category: record.category,
           template: record.template,
           locationName: record.locationName,
+          latitude: record.latitude,
+          longitude: record.longitude,
+          capturedAt: record.capturedAt ? record.capturedAt.toISOString() : null,
+          locationSource: record.locationSource,
           stickers: record.stickers,
           media,
           favorite: own?.favorite ?? false,
@@ -199,8 +207,18 @@ export class CreateMoment {
     category?: string;
     template?: string;
     locationName?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    capturedAt?: string | null;
+    locationSource?: string | null;
     stickers?: string[];
-    media?: { mediaKey: string; mediaType: string }[];
+    media?: {
+      mediaKey: string;
+      mediaType: string;
+      capturedAt?: string | null;
+      latitude?: number | null;
+      longitude?: number | null;
+    }[];
     now?: Date;
   }): Promise<MomentsView> {
     const { moments, views, publisher } = this.dependencies;
@@ -222,6 +240,10 @@ export class CreateMoment {
       category: normalized.category,
       template: normalized.template,
       locationName: normalized.locationName,
+      latitude: normalized.latitude,
+      longitude: normalized.longitude,
+      capturedAt: normalized.capturedAt,
+      locationSource: normalized.locationSource,
       stickers: normalized.stickers,
       gallery: normalized.gallery,
       createdAt: now,

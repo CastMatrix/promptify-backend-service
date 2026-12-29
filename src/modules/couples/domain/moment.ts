@@ -15,9 +15,19 @@ export type MomentCategory = (typeof MOMENT_CATEGORIES)[number];
 export const MOMENT_TEMPLATES = ['polaroid', 'vintage', 'dreamy'] as const;
 export type MomentTemplate = (typeof MOMENT_TEMPLATES)[number];
 
+export const MOMENT_LOCATION_SOURCES = [
+  'photo_exif',
+  'manual_selection',
+  'current_location',
+] as const;
+export type MomentLocationSource = (typeof MOMENT_LOCATION_SOURCES)[number];
+
 export interface MomentMediaItem {
   mediaKey: string;
   mediaType: MomentMediaType;
+  capturedAt?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /** One partner's own favourite, reaction and comment on a moment. */
@@ -55,6 +65,10 @@ export interface SpecialMomentRecord {
   category: MomentCategory | null;
   template: MomentTemplate | null;
   locationName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  capturedAt: Date | null;
+  locationSource: MomentLocationSource | null;
   stickers: string[];
   /** Every attachment in order; empty on moments that only have mediaKey. */
   gallery: MomentMediaItem[];
@@ -97,9 +111,19 @@ export interface MomentInput {
   category?: string;
   template?: string;
   locationName?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  capturedAt?: string | Date | null;
+  locationSource?: string | null;
   stickers?: string[];
   /** Full gallery; when present it replaces mediaType / mediaKey. */
-  media?: { mediaKey: string; mediaType: string }[];
+  media?: {
+    mediaKey: string;
+    mediaType: string;
+    capturedAt?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  }[];
 }
 
 export interface NormalizedMomentInput {
@@ -114,6 +138,10 @@ export interface NormalizedMomentInput {
   category: MomentCategory | null;
   template: MomentTemplate | null;
   locationName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  capturedAt: Date | null;
+  locationSource: MomentLocationSource | null;
   stickers: string[];
   gallery: MomentMediaItem[];
 }
@@ -154,7 +182,25 @@ function oneOf<T extends string>(
   return match;
 }
 
-function readGallery(media: { mediaKey: string; mediaType: string }[]): MomentMediaItem[] {
+function validCoord(value: unknown, min: number, max: number): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    return null;
+  }
+  return value;
+}
+
+function readGallery(
+  media: {
+    mediaKey: string;
+    mediaType: string;
+    capturedAt?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  }[],
+): MomentMediaItem[] {
   if (media.length > MOMENT_MAX_MEDIA) {
     throw new DomainException(
       'INVALID_MOMENT_MEDIA',
@@ -173,7 +219,18 @@ function readGallery(media: { mediaKey: string; mediaType: string }[]): MomentMe
         'Moment media must be a photo or a video',
       );
     }
-    return { mediaKey, mediaType: item.mediaType };
+    const lat = validCoord(item.latitude, -90, 90);
+    const lon = validCoord(item.longitude, -180, 180);
+    const cap = item.capturedAt ? parseDate(item.capturedAt) : null;
+    const entry: MomentMediaItem = { mediaKey, mediaType: item.mediaType };
+    if (cap) {
+      entry.capturedAt = cap.toISOString();
+    }
+    if (lat !== null && lon !== null) {
+      entry.latitude = lat;
+      entry.longitude = lon;
+    }
+    return entry;
   });
 }
 
@@ -272,6 +329,19 @@ export function assertValidMoment(
       `A moment can hold up to ${MOMENT_MAX_STICKERS} stickers`,
     );
   }
+  const rawLat = validCoord(input.latitude, -90, 90);
+  const rawLon = validCoord(input.longitude, -180, 180);
+  const hasCoords = rawLat !== null && rawLon !== null;
+  const capturedAt = input.capturedAt ? parseDate(input.capturedAt) : null;
+  const locationSource = hasCoords
+    ? oneOf(
+        input.locationSource ?? undefined,
+        MOMENT_LOCATION_SOURCES,
+        'INVALID_MOMENT_LOCATION',
+        'location source',
+      ) ?? 'photo_exif'
+    : null;
+
   const styling = {
     category: oneOf(
       input.category,
@@ -286,6 +356,10 @@ export function assertValidMoment(
       'template',
     ),
     locationName: locationName || null,
+    latitude: hasCoords ? rawLat : null,
+    longitude: hasCoords ? rawLon : null,
+    capturedAt,
+    locationSource,
     stickers,
   };
 
