@@ -45,9 +45,12 @@ const soloHome = {
 const BANK: TriviaQuestionRecord[] = [1, 2, 3, 4, 5, 6].map(n => ({
   id: `q-${n}`,
   prompt: `Question ${n}?`,
+  guessPrompt: `Question ${n}?`,
   options: [`q${n}-w1`, `q${n}-right`, `q${n}-w2`, `q${n}-w3`],
   correctIndex: 1,
-  category: 'Test',
+  category: 'ourStory',
+  kind: 'shared',
+  revealNote: 'Same page.',
 }));
 
 function fakeSessions(): TriviaSessionRepository {
@@ -66,7 +69,20 @@ function fakeSessions(): TriviaSessionRepository {
 }
 
 function fakeQuestions(bank: TriviaQuestionRecord[]): TriviaQuestionRepository {
-  return { listQuestions: async () => bank };
+  return {
+    listQuestions: async () => bank,
+    listCustomQuestions: async () => [],
+    addCustomQuestion: async input => ({
+      id: 'custom-1',
+      prompt: input.prompt,
+      guessPrompt: input.guessPrompt,
+      options: input.options,
+      correctIndex: 0,
+      category: input.category,
+      kind: 'predict',
+      revealNote: input.revealNote,
+    }),
+  };
 }
 
 function fakeCouples(home: HomeRecord): CoupleRepository {
@@ -96,6 +112,7 @@ function setup(options?: { bank?: TriviaQuestionRecord[]; home?: HomeRecord }) {
   const views = new TriviaViews({
     sessions,
     couples: fakeCouples(options?.home ?? linkedHome),
+    questions: fakeQuestions(options?.bank ?? BANK),
   });
   const sent: SentView[] = [];
   const deps = {
@@ -120,10 +137,10 @@ function setup(options?: { bank?: TriviaQuestionRecord[]; home?: HomeRecord }) {
 
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
 
-/** Both partners answer the current question; A right, B wrong (identity order, correct = 1). */
+/** Both partners pick the same option, so a shared question counts as a match. */
 async function answerBoth(rig: ReturnType<typeof setup>, second: number) {
   await rig.answer.execute({ userId: USER_A, optionIndex: 1, now: at(second) });
-  return rig.answer.execute({ userId: USER_B, optionIndex: 0, now: at(second + 1) });
+  return rig.answer.execute({ userId: USER_B, optionIndex: 1, now: at(second + 1) });
 }
 
 async function advance(rig: ReturnType<typeof setup>, second: number) {
@@ -143,9 +160,46 @@ describe('TriviaViews', () => {
     expect(viewA.partnerScore).toBe(0);
     expect(viewA.yourTotalScore).toBe(0);
     expect(viewA.roundsPlayed).toBe(0);
+    expect(viewA.customQuestions).toEqual([]);
 
     const viewB = await rig.get.execute({ userId: USER_B, now: at(0) });
     expect(viewB).toEqual(viewA);
+  });
+
+  it('shows the questions the couple wrote', async () => {
+    const sessions = fakeSessions();
+    const questions: TriviaQuestionRepository = {
+      ...fakeQuestions(BANK),
+      listCustomQuestions: async () => [
+        {
+          id: 'custom-1',
+          prompt: 'What is my comfort food?',
+          guessPrompt: 'What is my comfort food?',
+          options: ['Pasta', 'Soup', 'Rice', 'Toast'],
+          correctIndex: 0,
+          category: 'aboutMe',
+          kind: 'predict',
+          revealNote: '',
+        },
+      ],
+    };
+    const views = new TriviaViews({
+      sessions,
+      couples: fakeCouples(linkedHome),
+      questions,
+    });
+    const view = await new GetTrivia({ views }).execute({
+      userId: USER_A,
+      now: at(0),
+    });
+    expect(view.customCount).toBe(1);
+    expect(view.customQuestions).toEqual([
+      {
+        id: 'custom-1',
+        prompt: 'What is my comfort food?',
+        options: ['Pasta', 'Soup', 'Rice', 'Toast'],
+      },
+    ]);
   });
 
   it('rejects users without a home', async () => {
@@ -171,8 +225,10 @@ describe('StartTriviaRound', () => {
     expect(view.currentIndex).toBe(0);
     expect(view.question).toEqual({
       prompt: 'Question 1?',
-      category: 'Test',
+      category: 'ourStory',
       options: ['q1-w1', 'q1-right', 'q1-w2', 'q1-w3'],
+      kind: 'shared',
+      role: 'shared',
     });
     expect(view.correctIndex).toBeNull();
     expect(view.partnerAnswer).toBeNull();
@@ -239,20 +295,16 @@ describe('AnswerTrivia', () => {
       now: at(4),
     });
     expect(revealed.phase).toBe('revealed');
-    expect(revealed.correctIndex).toBe(1);
     expect(revealed.yourAnswer).toBe(0);
     expect(revealed.partnerAnswer).toBe(1);
-    // Viewer-relative round scores and totals flip per phone.
+    expect(revealed.matched).toBe(false);
     expect(revealed.yourScore).toBe(0);
-    expect(revealed.partnerScore).toBe(1);
-    expect(revealed.yourTotalScore).toBe(0);
-    expect(revealed.partnerTotalScore).toBe(1);
+    expect(revealed.partnerScore).toBe(0);
 
     const partnerView = await rig.get.execute({ userId: USER_A, now: at(5) });
-    expect(partnerView.yourScore).toBe(1);
-    expect(partnerView.partnerScore).toBe(0);
-    expect(partnerView.yourTotalScore).toBe(1);
+    expect(partnerView.yourAnswer).toBe(1);
     expect(partnerView.partnerAnswer).toBe(0);
+    expect(partnerView.matched).toBe(false);
   });
 
   it('rejects answers with no live question or out-of-range picks', async () => {
@@ -286,7 +338,7 @@ describe('NextTrivia and full rounds', () => {
     expect(advanced.correctIndex).toBeNull();
     expect(advanced.youAnswered).toBe(false);
     // `advanced` is B's view (B tapped next last): scores flip viewer-relative.
-    expect(advanced.yourScore).toBe(0);
+    expect(advanced.yourScore).toBe(1);
     expect(advanced.partnerScore).toBe(1);
   });
 
@@ -312,18 +364,20 @@ describe('NextTrivia and full rounds', () => {
     expect(finished.phase).toBe('finished');
     expect(finished.roundsPlayed).toBe(1);
     expect(finished.yourScore).toBe(5);
-    expect(finished.partnerScore).toBe(0);
+    expect(finished.partnerScore).toBe(5);
     expect(finished.yourTotalScore).toBe(5);
-    expect(finished.partnerTotalScore).toBe(0);
+    expect(finished.partnerTotalScore).toBe(5);
+    expect(finished.matchedCount).toBe(5);
+    expect(finished.history).toHaveLength(1);
+    expect(finished.streak).toBe(1);
     // The last reveal stays visible on the results screen.
-    expect(finished.correctIndex).toBe(1);
     expect(finished.question?.prompt).toBe('Question 5?');
 
     const again = await rig.start.execute({ userId: USER_B, now: at(second + 1) });
     expect(again.phase).toBe('answering');
     expect(again.currentIndex).toBe(0);
     expect(again.yourScore).toBe(0);
-    expect(again.yourTotalScore).toBe(0);
+    expect(again.yourTotalScore).toBe(5);
     expect(again.partnerTotalScore).toBe(5);
     expect(again.roundsPlayed).toBe(1);
   });
@@ -339,7 +393,7 @@ describe('ResetTrivia', () => {
     expect(reset.phase).toBe('idle');
     expect(reset.question).toBeNull();
     // Reset ran as B, so B's total is the viewer's: A banked the point.
-    expect(reset.yourTotalScore).toBe(0);
+    expect(reset.yourTotalScore).toBe(1);
     expect(reset.partnerTotalScore).toBe(1);
     expect(reset.roundsPlayed).toBe(0);
   });
@@ -353,7 +407,8 @@ describe('domain helpers', () => {
       expect([...question.options].sort()).toEqual(
         [...BANK.find(entry => entry.id === question.questionId)!.options].sort(),
       );
-      expect(question.options[question.correctIndex]).toContain('-right');
+      expect(question.options).toHaveLength(4);
+      expect(question.kind).toBe('shared');
     }
   });
 

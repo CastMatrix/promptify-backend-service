@@ -4,9 +4,21 @@ import type {
   TriviaSessionRecord,
 } from '@/modules/couples/domain/trivia';
 
-/** The global seeded question bank rounds are dealt from. */
+/** The global seeded question bank, plus private questions a couple wrote. */
 export interface TriviaQuestionRepository {
   listQuestions(ctx?: PersistenceContext): Promise<TriviaQuestionRecord[]>;
+  listCustomQuestions(homeId: string, ctx?: PersistenceContext): Promise<TriviaQuestionRecord[]>;
+  addCustomQuestion(
+    input: {
+      homeId: string;
+      prompt: string;
+      guessPrompt: string;
+      options: string[];
+      category: string;
+      revealNote: string;
+    },
+    ctx?: PersistenceContext,
+  ): Promise<TriviaQuestionRecord>;
 }
 
 /** Trivia storage: the one live session per home. */

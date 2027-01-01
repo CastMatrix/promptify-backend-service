@@ -159,6 +159,7 @@ import {
 } from '@/modules/couples/application/use-cases/watch-party';
 import {
   AnswerTrivia,
+  CreateTriviaQuestion,
   GetTrivia,
   NextTrivia,
   ResetTrivia,
@@ -558,6 +559,7 @@ export async function createContainer(
   let answerTrivia: AnswerTrivia | undefined;
   let nextTrivia: NextTrivia | undefined;
   let resetTrivia: ResetTrivia | undefined;
+  let createTriviaQuestion: CreateTriviaQuestion | undefined;
   let getTelepathy: GetTelepathy | undefined;
   let startTelepathy: StartTelepathy | undefined;
   let submitTelepathy: SubmitTelepathyEntry | undefined;
@@ -671,7 +673,11 @@ export async function createContainer(
     resetWatchParty = new ResetWatchParty(watchPartyDeps);
   }
   if (config.features.coupleTrivia) {
-    const triviaViews = new TriviaViews({ sessions: triviaSessions, couples });
+    const triviaViews = new TriviaViews({
+      sessions: triviaSessions,
+      couples,
+      questions: triviaQuestions,
+    });
     const triviaDeps = {
       sessions: triviaSessions,
       questions: triviaQuestions,
@@ -683,6 +689,7 @@ export async function createContainer(
     answerTrivia = new AnswerTrivia(triviaDeps);
     nextTrivia = new NextTrivia(triviaDeps);
     resetTrivia = new ResetTrivia(triviaDeps);
+    createTriviaQuestion = new CreateTriviaQuestion(triviaDeps);
   }
   if (config.features.telepathy) {
     const telepathyViews = new TelepathyViews({ sessions: telepathySessions, couples });
@@ -978,6 +985,7 @@ export async function createContainer(
     answerTrivia,
     nextTrivia,
     resetTrivia,
+    createTriviaQuestion,
     getTelepathy,
     startTelepathy,
     submitTelepathy,

@@ -208,6 +208,25 @@ export const triviaAnswerBodySchema = z
   .object({ optionIndex: z.number().int().min(0).max(3) })
   .strict();
 
+/** REST body for dealing a trivia round in one mode, optionally one category. */
+export const triviaStartBodySchema = z.preprocess(
+  value => value ?? {},
+  z
+    .object({
+      mode: z.enum(['daily', 'battle', 'memory', 'category']).optional(),
+      category: z.string().trim().max(48).optional(),
+    })
+    .strict(),
+);
+
+/** REST body for a couple's private trivia question. */
+export const triviaQuestionBodySchema = z
+  .object({
+    prompt: z.string().trim().min(4).max(180),
+    options: z.array(z.string().trim().min(1).max(80)).length(4),
+  })
+  .strict();
+
 /** REST body for locking in a telepathy entry: one short secret answer. */
 export const telepathySubmitBodySchema = z
   .object({ entry: z.string().trim().min(1).max(60) })
@@ -616,6 +635,8 @@ export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
 export type WatchShowBody = z.infer<typeof watchShowBodySchema>;
 export type WatchReadyBody = z.infer<typeof watchReadyBodySchema>;
 export type TriviaAnswerBody = z.infer<typeof triviaAnswerBodySchema>;
+export type TriviaStartBody = z.infer<typeof triviaStartBodySchema>;
+export type TriviaQuestionBody = z.infer<typeof triviaQuestionBodySchema>;
 export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
 export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
 export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;

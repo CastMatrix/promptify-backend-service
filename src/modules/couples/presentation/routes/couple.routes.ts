@@ -34,6 +34,8 @@ import {
   reactionBodySchema,
   snapUploadBodySchema,
   triviaAnswerBodySchema,
+  triviaQuestionBodySchema,
+  triviaStartBodySchema,
   telepathySubmitBodySchema,
   scratchFoilBodySchema,
   scratchPercentBodySchema,
@@ -152,7 +154,16 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.resetWatchParty),
   );
   router.get('/current/trivia', asyncHandler(input.controller.triviaView));
-  router.post('/current/trivia/start', asyncHandler(input.controller.startTrivia));
+  router.post(
+    '/current/trivia/start',
+    validate({ body: triviaStartBodySchema }),
+    asyncHandler(input.controller.startTrivia),
+  );
+  router.post(
+    '/current/trivia/questions',
+    validate({ body: triviaQuestionBodySchema }),
+    asyncHandler(input.controller.createTriviaQuestion),
+  );
   router.post(
     '/current/trivia/answer',
     validate({ body: triviaAnswerBodySchema }),

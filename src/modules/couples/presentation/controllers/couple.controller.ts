@@ -51,6 +51,7 @@ import type {
 } from '@/modules/couples/application/use-cases/watch-party';
 import type {
   AnswerTrivia,
+  CreateTriviaQuestion,
   GetTrivia,
   NextTrivia,
   ResetTrivia,
@@ -173,6 +174,8 @@ import type {
   DecisionIdeaParams,
   DecisionTitleBody,
   TriviaAnswerBody,
+  TriviaQuestionBody,
+  TriviaStartBody,
   TelepathySubmitBody,
   ScratchFoilBody,
   ScratchPercentBody,
@@ -236,6 +239,7 @@ export class CoupleController {
       answerTrivia?: AnswerTrivia;
       nextTrivia?: NextTrivia;
       resetTrivia?: ResetTrivia;
+      createTriviaQuestion?: CreateTriviaQuestion;
       getTelepathy?: GetTelepathy;
       startTelepathy?: StartTelepathy;
       submitTelepathy?: SubmitTelepathyEntry;
@@ -648,10 +652,24 @@ export class CoupleController {
 
   startTrivia = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
+    const body = (req.validated?.body ?? {}) as TriviaStartBody;
     const view = await this.requireTrivia().startTriviaRound.execute({
       userId: auth.userId,
+      mode: body.mode,
+      category: body.category,
     });
     sendSuccess(res, { message: 'Trivia round started successfully', data: view });
+  };
+
+  createTriviaQuestion = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as TriviaQuestionBody;
+    const view = await this.requireTrivia().createTriviaQuestion.execute({
+      userId: auth.userId,
+      prompt: body.prompt,
+      options: body.options,
+    });
+    sendSuccess(res, { message: 'Trivia question saved successfully', data: view });
   };
 
   answerTrivia = async (req: Request, res: Response): Promise<void> => {
@@ -1561,10 +1579,24 @@ export class CoupleController {
     answerTrivia: AnswerTrivia;
     nextTrivia: NextTrivia;
     resetTrivia: ResetTrivia;
+    createTriviaQuestion: CreateTriviaQuestion;
   } {
-    const { getTrivia, startTriviaRound, answerTrivia, nextTrivia, resetTrivia } =
-      this.dependencies;
-    if (!getTrivia || !startTriviaRound || !answerTrivia || !nextTrivia || !resetTrivia) {
+    const {
+      getTrivia,
+      startTriviaRound,
+      answerTrivia,
+      nextTrivia,
+      resetTrivia,
+      createTriviaQuestion,
+    } = this.dependencies;
+    if (
+      !getTrivia ||
+      !startTriviaRound ||
+      !answerTrivia ||
+      !nextTrivia ||
+      !resetTrivia ||
+      !createTriviaQuestion
+    ) {
       throw new NotFoundError('Couple trivia is not available');
     }
     return {
@@ -1573,6 +1605,7 @@ export class CoupleController {
       answerTrivia,
       nextTrivia,
       resetTrivia,
+      createTriviaQuestion,
     };
   }
 
