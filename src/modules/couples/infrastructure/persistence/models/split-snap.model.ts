@@ -7,6 +7,7 @@ export interface SplitSnapSessionRow {
   windowEndsAt: Date | null;
   startedByUserId: string | null;
   themeId: string | null;
+  themeLabel: string | null;
   challengeDate: string | null;
   aMediaKey: string | null;
   aCamera: string | null;
@@ -30,6 +31,7 @@ export class SplitSnapSessionModel extends Model<SplitSnapSessionRow> {
   declare windowEndsAt: Date | null;
   declare startedByUserId: string | null;
   declare themeId: string | null;
+  declare themeLabel: string | null;
   declare challengeDate: string | null;
   declare aMediaKey: string | null;
   declare aCamera: string | null;
@@ -50,6 +52,7 @@ export interface SplitSnapMemoryRow {
   id: string;
   homeId: string;
   themeId: string;
+  themeLabel: string | null;
   challengeDate: string;
   aMediaKey: string;
   aCamera: string;
@@ -64,6 +67,7 @@ export class SplitSnapMemoryModel extends Model<SplitSnapMemoryRow> {
   declare id: string;
   declare homeId: string;
   declare themeId: string;
+  declare themeLabel: string | null;
   declare challengeDate: string;
   declare aMediaKey: string;
   declare aCamera: string;
@@ -95,6 +99,7 @@ export function initSplitSnapModels(sequelize: Sequelize): void {
       windowEndsAt: { type: DataTypes.DATE, allowNull: true, field: 'window_ends_at' },
       startedByUserId: { type: DataTypes.UUID, allowNull: true, field: 'started_by_user_id' },
       themeId: { type: DataTypes.STRING(32), allowNull: true, field: 'theme_id' },
+      themeLabel: { type: DataTypes.STRING(120), allowNull: true, field: 'theme_label' },
       challengeDate: { type: DataTypes.DATEONLY, allowNull: true, field: 'challenge_date' },
       aMediaKey: { type: DataTypes.STRING(512), allowNull: true, field: 'a_media_key' },
       aCamera: { type: DataTypes.STRING(8), allowNull: true, field: 'a_camera' },
@@ -118,6 +123,7 @@ export function initSplitSnapModels(sequelize: Sequelize): void {
       id: { type: DataTypes.UUID, primaryKey: true, allowNull: false },
       homeId: { type: DataTypes.UUID, allowNull: false, field: 'home_id' },
       themeId: { type: DataTypes.STRING(32), allowNull: false, field: 'theme_id' },
+      themeLabel: { type: DataTypes.STRING(120), allowNull: true, field: 'theme_label' },
       challengeDate: { type: DataTypes.DATEONLY, allowNull: false, field: 'challenge_date' },
       aMediaKey: { type: DataTypes.STRING(512), allowNull: false, field: 'a_media_key' },
       aCamera: { type: DataTypes.STRING(8), allowNull: false, field: 'a_camera' },

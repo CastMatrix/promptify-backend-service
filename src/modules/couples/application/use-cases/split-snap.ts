@@ -9,17 +9,19 @@ import {
   bothSplitSnapSubmitted,
   emptySplitSnapSession,
   isAnniversaryChallenge,
+  isSplitSnapSelectableThemeId,
   isSplitSnapThemeId,
   normalizeSplitSnapCamera,
   normalizeSplitSnapKey,
+  resolveSplitSnapStartTheme,
   splitSnapChallengeDate,
   splitSnapPhotoKey,
   splitSnapThemeForDate,
   type SplitSnapCamera,
   type SplitSnapMemoryRecord,
   type SplitSnapPhase,
+  type SplitSnapSelectableThemeId,
   type SplitSnapSessionRecord,
-  type SplitSnapThemeId,
 } from '@/modules/couples/domain/split-snap';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import { mediaKeyBelongsTo } from '@/modules/vinyl/domain/media-key';
@@ -41,7 +43,8 @@ export const SPLIT_SNAP_UPDATE_EVENT = 'partner:split-snap:update';
 export interface SplitSnapView {
   phase: SplitSnapPhase;
   hasPartner: boolean;
-  themeId: SplitSnapThemeId;
+  themeId: SplitSnapSelectableThemeId;
+  themeLabel: string | null;
   challengeDate: string;
   youSubmitted: boolean;
   partnerSubmitted: boolean;
@@ -58,7 +61,8 @@ export interface SplitSnapView {
 
 export interface SplitSnapMemoryView {
   id: string;
-  themeId: SplitSnapThemeId;
+  themeId: SplitSnapSelectableThemeId;
+  themeLabel: string | null;
   challengeDate: string;
   revealedAt: string;
   yourPhotoUrl: string | null;
@@ -76,15 +80,19 @@ export interface SplitSnapTimelineView {
 type ResolveMediaUrl = (key: string) => Promise<string | null>;
 
 function themeOf(session: SplitSnapSessionRecord, now: Date): {
-  themeId: SplitSnapThemeId;
+  themeId: SplitSnapSelectableThemeId;
+  themeLabel: string | null;
   challengeDate: string;
 } {
   const challengeDate = session.challengeDate ?? splitSnapChallengeDate(now);
+  if (session.themeId === 'custom' && session.themeLabel) {
+    return { themeId: 'custom', themeLabel: session.themeLabel, challengeDate };
+  }
   const themeId =
-    session.themeId && isSplitSnapThemeId(session.themeId)
+    session.themeId && isSplitSnapSelectableThemeId(session.themeId) && session.themeId !== 'custom'
       ? session.themeId
       : splitSnapThemeForDate(challengeDate);
-  return { themeId, challengeDate };
+  return { themeId, themeLabel: null, challengeDate };
 }
 
 async function signed(
@@ -103,6 +111,7 @@ function idleView(home: HomeRecord, now: Date, vaultCount: number): SplitSnapVie
     phase: 'idle',
     hasPartner: Boolean(home.invitedId),
     themeId: splitSnapThemeForDate(challengeDate),
+    themeLabel: null,
     challengeDate,
     youSubmitted: false,
     partnerSubmitted: false,
@@ -177,6 +186,7 @@ export class SplitSnapViews {
         phase: stored.phase,
         hasPartner: Boolean(home.invitedId),
         themeId: challenge.themeId,
+        themeLabel: challenge.themeLabel,
         challengeDate: challenge.challengeDate,
         youSubmitted,
         partnerSubmitted,
@@ -205,12 +215,28 @@ export class SplitSnapViews {
     const isCreator = userId === home.creatorId;
     const yourKey = isCreator ? memory.aMediaKey : memory.bMediaKey;
     const partnerKey = isCreator ? memory.bMediaKey : memory.aMediaKey;
+    if (memory.themeId === 'custom' && memory.themeLabel) {
+      return {
+        id: memory.id,
+        themeId: 'custom',
+        themeLabel: memory.themeLabel,
+        challengeDate: memory.challengeDate,
+        revealedAt: memory.revealedAt.toISOString(),
+        yourPhotoUrl: await signed(this.dependencies.resolveMediaUrl, yourKey),
+        yourCamera: isCreator ? memory.aCamera : memory.bCamera,
+        partnerPhotoUrl: await signed(this.dependencies.resolveMediaUrl, partnerKey),
+        partnerCamera: isCreator ? memory.bCamera : memory.aCamera,
+        favorited,
+        anniversary: isAnniversaryChallenge(memory.challengeDate, home.linkedAt),
+      };
+    }
     const themeId = isSplitSnapThemeId(memory.themeId)
       ? memory.themeId
       : splitSnapThemeForDate(memory.challengeDate);
     return {
       id: memory.id,
       themeId,
+      themeLabel: null,
       challengeDate: memory.challengeDate,
       revealedAt: memory.revealedAt.toISOString(),
       yourPhotoUrl: await signed(this.dependencies.resolveMediaUrl, yourKey),
@@ -249,15 +275,21 @@ function openRound(
   session: SplitSnapSessionRecord,
   userId: string,
   now: Date,
+  pick?: { themeId: SplitSnapSelectableThemeId; themeLabel: string | null },
 ): SplitSnapSessionRecord {
   const challengeDate = splitSnapChallengeDate(now);
+  const theme = pick ?? {
+    themeId: splitSnapThemeForDate(challengeDate),
+    themeLabel: null,
+  };
   return {
     ...session,
     phase: 'open',
     windowStartedAt: now,
     windowEndsAt: null,
     startedByUserId: userId,
-    themeId: splitSnapThemeForDate(challengeDate),
+    themeId: theme.themeId,
+    themeLabel: theme.themeLabel,
     challengeDate,
     aMediaKey: null,
     aCamera: null,
@@ -317,6 +349,7 @@ async function revealIfReady(
     id: randomUUID(),
     homeId: home.id,
     themeId: challenge.themeId,
+    themeLabel: challenge.themeLabel,
     challengeDate: challenge.challengeDate,
     aMediaKey: yourKey,
     aCamera: session.aCamera ?? 'back',
@@ -342,7 +375,12 @@ async function revealIfReady(
 export class StartSplitSnap {
   constructor(private readonly dependencies: MutationDeps) {}
 
-  async execute(input: { userId: string; now?: Date }): Promise<SplitSnapView> {
+  async execute(input: {
+    userId: string;
+    themeId?: unknown;
+    customTheme?: unknown;
+    now?: Date;
+  }): Promise<SplitSnapView> {
     const { sessions, views, publisher } = this.dependencies;
     const home = await views.requireHome(input.userId);
     if (!home.invitedId) {
@@ -351,7 +389,13 @@ export class StartSplitSnap {
     const now = input.now ?? new Date();
     const session = await loadSession(sessions, home.id, now);
     if (session.phase !== 'open') {
-      await sessions.upsertSession(openRound(session, input.userId, now));
+      const challengeDate = splitSnapChallengeDate(now);
+      const pick = resolveSplitSnapStartTheme({
+        themeId: input.themeId,
+        customTheme: input.customTheme,
+        challengeDate,
+      });
+      await sessions.upsertSession(openRound(session, input.userId, now, pick));
       await broadcastViews(views, home, publisher, now);
     }
     return views.viewFor(input.userId, now);

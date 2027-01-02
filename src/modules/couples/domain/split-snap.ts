@@ -11,6 +11,11 @@ export const SPLIT_SNAP_THEMES = [
   'togetherThing',
 ] as const;
 
+/** Preset prompts from {@link SPLIT_SNAP_THEMES}, or `custom` with {@link themeLabel}. */
+export const SPLIT_SNAP_THEME_IDS = [...SPLIT_SNAP_THEMES, 'custom'] as const;
+
+export type SplitSnapSelectableThemeId = (typeof SPLIT_SNAP_THEME_IDS)[number];
+
 export type SplitSnapThemeId = (typeof SPLIT_SNAP_THEMES)[number];
 export type SplitSnapCamera = 'front' | 'back';
 
@@ -29,6 +34,7 @@ export interface SplitSnapSessionRecord {
   windowEndsAt: Date | null;
   startedByUserId: string | null;
   themeId: string | null;
+  themeLabel: string | null;
   challengeDate: string | null;
   aMediaKey: string | null;
   aCamera: SplitSnapCamera | null;
@@ -49,6 +55,7 @@ export interface SplitSnapMemoryRecord {
   id: string;
   homeId: string;
   themeId: string;
+  themeLabel: string | null;
   challengeDate: string;
   aMediaKey: string;
   aCamera: SplitSnapCamera;
@@ -67,6 +74,7 @@ export function emptySplitSnapSession(homeId: string, now: Date): SplitSnapSessi
     windowEndsAt: null,
     startedByUserId: null,
     themeId: null,
+    themeLabel: null,
     challengeDate: null,
     aMediaKey: null,
     aCamera: null,
@@ -99,6 +107,49 @@ export function splitSnapThemeForDate(challengeDate: string): SplitSnapThemeId {
 
 export function isSplitSnapThemeId(value: string): value is SplitSnapThemeId {
   return (SPLIT_SNAP_THEMES as readonly string[]).includes(value);
+}
+
+export function isSplitSnapSelectableThemeId(
+  value: string,
+): value is SplitSnapSelectableThemeId {
+  return (SPLIT_SNAP_THEME_IDS as readonly string[]).includes(value);
+}
+
+export function normalizeSplitSnapCustomTheme(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new DomainException('INVALID_SPLIT_SNAP_THEME', 'customTheme must be text');
+  }
+  const text = value.trim().replace(/\s+/g, ' ');
+  if (text.length < 3 || text.length > 80) {
+    throw new DomainException(
+      'INVALID_SPLIT_SNAP_THEME',
+      'customTheme must be 3 to 80 characters',
+    );
+  }
+  return text;
+}
+
+export function resolveSplitSnapStartTheme(input: {
+  themeId: unknown;
+  customTheme: unknown;
+  challengeDate: string;
+}): { themeId: SplitSnapSelectableThemeId; themeLabel: string | null } {
+  const custom =
+    typeof input.customTheme === 'string' && input.customTheme.trim().length > 0
+      ? normalizeSplitSnapCustomTheme(input.customTheme)
+      : null;
+  if (custom) {
+    return { themeId: 'custom', themeLabel: custom };
+  }
+  if (
+    typeof input.themeId === 'string' &&
+    isSplitSnapSelectableThemeId(input.themeId) &&
+    input.themeId !== 'custom'
+  ) {
+    return { themeId: input.themeId, themeLabel: null };
+  }
+  const daily = splitSnapThemeForDate(input.challengeDate);
+  return { themeId: daily, themeLabel: null };
 }
 
 export function bothSplitSnapSubmitted(session: SplitSnapSessionRecord): boolean {

@@ -1,6 +1,7 @@
 import type { PersistenceContext } from '@/shared/domain/persistence-context';
 import type {
   DecisionIdeaRecord,
+  DecisionSpinEventRecord,
   DecisionStateRecord,
 } from '@/modules/couples/domain/decision';
 
@@ -18,4 +19,11 @@ export interface DecisionRepository {
   ): Promise<DecisionStateRecord | null>;
   upsertState(record: DecisionStateRecord, ctx?: PersistenceContext): Promise<void>;
   deleteStateByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
+  insertSpinEvent(record: DecisionSpinEventRecord, ctx?: PersistenceContext): Promise<void>;
+  listSpinEventsByHomeId(
+    homeId: string,
+    input: { limit: number; beforeSettledAt?: Date; beforeId?: string },
+    ctx?: PersistenceContext,
+  ): Promise<DecisionSpinEventRecord[]>;
+  deleteSpinEventsByHomeId(homeId: string, ctx?: PersistenceContext): Promise<void>;
 }

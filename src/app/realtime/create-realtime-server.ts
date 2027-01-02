@@ -27,7 +27,15 @@ export function createRealtimeServer(
     !config.features.vinylRecords &&
     !config.features.locationSharing &&
     !config.features.batteryTogether &&
+    !config.features.decisionRoulette &&
+    !config.features.timeCapsules &&
+    !config.features.specialMoments &&
+    !config.features.watchParty &&
     !config.features.walkieTalkie &&
+    !config.features.coupleTrivia &&
+    !config.features.telepathy &&
+    !config.features.scratchOff &&
+    !config.features.splitSnap &&
     !config.features.coDraw &&
     !config.features.wishlist &&
     !config.features.memoryMap

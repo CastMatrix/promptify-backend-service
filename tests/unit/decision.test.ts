@@ -5,6 +5,8 @@ import {
   DECIDE_UPDATE_EVENT,
   DecisionViews,
   DeleteDecisionIdea,
+  FreshDecideRound,
+  GetDecideHistory,
   GetDecisionView,
   ResetDecision,
   SpinDecision,
@@ -12,6 +14,7 @@ import {
 } from '@/modules/couples/application/use-cases/decision';
 import type {
   DecisionIdeaRecord,
+  DecisionSpinEventRecord,
   DecisionStateRecord,
 } from '@/modules/couples/domain/decision';
 import type { DecisionRepository } from '@/modules/couples/domain/repositories/decision-repository';
@@ -33,6 +36,7 @@ const home = {
 
 function fakeDecisions(): DecisionRepository {
   const ideas = new Map<string, DecisionIdeaRecord>();
+  const spinEvents: DecisionSpinEventRecord[] = [];
   let state: DecisionStateRecord | null = null;
   return {
     insertIdea: async (record) => {
@@ -71,6 +75,35 @@ function fakeDecisions(): DecisionRepository {
     deleteStateByHomeId: async (homeId) => {
       if (state?.homeId === homeId) {
         state = null;
+      }
+    },
+    insertSpinEvent: async (record) => {
+      spinEvents.push(record);
+    },
+    listSpinEventsByHomeId: async (homeId, input) => {
+      const sorted = spinEvents
+        .filter((row) => row.homeId === homeId)
+        .sort(
+          (a, b) =>
+            b.settledAt.getTime() - a.settledAt.getTime() ||
+            b.id.localeCompare(a.id),
+        );
+      const cursorIndex =
+        input.beforeSettledAt && input.beforeId
+          ? sorted.findIndex(
+              (row) =>
+                row.settledAt.getTime() === input.beforeSettledAt!.getTime() &&
+                row.id === input.beforeId,
+            )
+          : -1;
+      const start = cursorIndex >= 0 ? cursorIndex + 1 : 0;
+      return sorted.slice(start, start + input.limit);
+    },
+    deleteSpinEventsByHomeId: async (homeId) => {
+      for (let i = spinEvents.length - 1; i >= 0; i -= 1) {
+        if (spinEvents[i]!.homeId === homeId) {
+          spinEvents.splice(i, 1);
+        }
       }
     },
   };
@@ -114,7 +147,9 @@ function setup(random: () => number = () => 0.99) {
     accept: new AcceptDecision(deps),
     spin: new SpinDecision({ ...deps, random }),
     reset: new ResetDecision(deps),
+    fresh: new FreshDecideRound(deps),
     getView: new GetDecisionView({ views }),
+    history: new GetDecideHistory({ decisions, views }),
   };
 }
 
@@ -315,6 +350,69 @@ describe('GetDecisionView', () => {
       ask: null,
       lastWinnerId: null,
       spinRound: 0,
+    });
+  });
+});
+
+describe('FreshDecideRound', () => {
+  it('clears ideas and the winner after a settled spin, and keeps history', async () => {
+    const rig = setup(() => 0.99);
+    await seedPair(rig);
+    await rig.ask.execute({ userId: USER_A, kind: 'spin', now: at(2) });
+    await rig.accept.execute({ userId: USER_B, now: at(3) });
+    await rig.spin.execute({ userId: USER_B, now: at(4) });
+
+    const view = await rig.fresh.execute({ userId: USER_A, now: at(5) });
+    expect(view.ideas).toEqual([]);
+    expect(view.lastWinnerId).toBeNull();
+    expect(view.ask).toBeNull();
+    expect(view.spinRound).toBe(1);
+
+    const history = await rig.history.execute({ userId: USER_A });
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0]?.winnerTitle).toBe('Night walk');
+    expect(history.items[0]?.options).toEqual([
+      { title: 'Cook at home', byMe: true, won: false },
+      { title: 'Night walk', byMe: false, won: true },
+    ]);
+  });
+
+  it('leaves an unfinished round alone', async () => {
+    const rig = setup();
+    await seedPair(rig);
+    const view = await rig.fresh.execute({ userId: USER_A, now: NOW });
+    expect(view.ideas).toHaveLength(2);
+    expect(view.lastWinnerId).toBeNull();
+  });
+});
+
+describe('GetDecideHistory', () => {
+  it('records each settled spin newest-first with viewer-relative flags', async () => {
+    const rig = setup(() => 0.99);
+    await seedPair(rig);
+    await rig.ask.execute({ userId: USER_A, kind: 'spin', now: at(2) });
+    await rig.accept.execute({ userId: USER_B, now: at(3) });
+    await rig.spin.execute({ userId: USER_B, now: at(4) });
+
+    const history = await rig.history.execute({ userId: USER_A });
+    expect(history.nextCursor).toBeNull();
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0]).toMatchObject({
+      spinRound: 1,
+      winnerTitle: 'Night walk',
+      winnerByMe: false,
+      spunByMe: false,
+    });
+    expect(history.items[0]?.options).toEqual([
+      { title: 'Cook at home', byMe: true, won: false },
+      { title: 'Night walk', byMe: false, won: true },
+    ]);
+    expect(history.items[0]?.settledAt).toBe(at(4).toISOString());
+
+    const partnerHistory = await rig.history.execute({ userId: USER_B });
+    expect(partnerHistory.items[0]).toMatchObject({
+      winnerByMe: true,
+      spunByMe: true,
     });
   });
 });

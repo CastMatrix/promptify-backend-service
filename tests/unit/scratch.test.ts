@@ -3,8 +3,10 @@ import type {
   ScratchSessionRepository,
   ScratchSurpriseRepository,
 } from '@/modules/couples/domain/repositories/scratch-repository';
+import type { ScratchRevealRecord } from '@/modules/couples/domain/scratch';
 import {
   normalizeFoilTheme,
+  normalizeScratchMask,
   normalizeScratchPercent,
   pickNextSurprise,
   type ScratchSessionRecord,
@@ -12,16 +14,22 @@ import {
 } from '@/modules/couples/domain/scratch';
 import type { HomeRecord } from '@/modules/couples/domain/types';
 import {
+  CreatePartnerScratch,
+  DealDailyScratch,
+  DealOccasionScratch,
   DealScratch,
+  FreshScratch,
   GetScratch,
+  GetScratchHistory,
   ReportScratchProgress,
   ResetScratch,
   RevealScratch,
   ScratchViews,
+  SetScratchBirthday,
   SetScratchFoil,
   SCRATCH_UPDATE_EVENT,
 } from '@/modules/couples/application/use-cases/scratch';
-import { ConflictError } from '@/shared/errors/app-error';
+import { AuthorizationError, ConflictError } from '@/shared/errors/app-error';
 import type { RealtimePublisher } from '@/modules/vinyl/application/ports';
 
 const USER_A = '11111111-1111-4111-8111-111111111111';
@@ -51,6 +59,7 @@ const BANK: ScratchSurpriseRecord[] = [
 
 class FakeSessions implements ScratchSessionRepository {
   byHome = new Map<string, ScratchSessionRecord>();
+  reveals: ScratchRevealRecord[] = [];
 
   async findSessionByHomeId(homeId: string): Promise<ScratchSessionRecord | null> {
     return this.byHome.get(homeId) ?? null;
@@ -62,6 +71,18 @@ class FakeSessions implements ScratchSessionRepository {
 
   async deleteByHomeId(homeId: string): Promise<void> {
     this.byHome.delete(homeId);
+    this.reveals = this.reveals.filter((row) => row.homeId !== homeId);
+  }
+
+  async insertReveal(record: ScratchRevealRecord): Promise<void> {
+    this.reveals.push(record);
+  }
+
+  async listReveals(homeId: string, limit: number): Promise<ScratchRevealRecord[]> {
+    return this.reveals
+      .filter((row) => row.homeId === homeId)
+      .sort((left, right) => right.revealedAt.getTime() - left.revealedAt.getTime())
+      .slice(0, limit);
   }
 }
 
@@ -101,12 +122,18 @@ function makeRig(options: {
   return {
     sessions,
     sent,
-    get: new GetScratch({ views }),
+    get: new GetScratch({ views, sessions }),
     deal: new DealScratch(mutationDeps),
     progress: new ReportScratchProgress(mutationDeps),
     reveal: new RevealScratch(mutationDeps),
     foil: new SetScratchFoil(mutationDeps),
     reset: new ResetScratch(mutationDeps),
+    fresh: new FreshScratch(mutationDeps),
+    birthday: new SetScratchBirthday(mutationDeps),
+    createPartner: new CreatePartnerScratch(mutationDeps),
+    daily: new DealDailyScratch(mutationDeps),
+    occasion: new DealOccasionScratch(mutationDeps),
+    history: new GetScratchHistory({ sessions, views }),
   };
 }
 
@@ -128,6 +155,13 @@ describe('percent and foil rules', () => {
     expect(normalizeFoilTheme('silver')).toBe('silver');
     expect(normalizeFoilTheme('rose')).toBe('rose');
     expect(() => normalizeFoilTheme('purple')).toThrow(/Foil must be/);
+  });
+
+  it('accepts compact scratch-mask cells only', () => {
+    expect(normalizeScratchMask(undefined)).toEqual([]);
+    expect(normalizeScratchMask([3, 1, 3])).toEqual([1, 3]);
+    expect(() => normalizeScratchMask('1,2')).toThrow(/list of cells/);
+    expect(() => normalizeScratchMask([432])).toThrow(/grid indices/);
   });
 
   it('deals a surprise that is not the previous one', () => {
@@ -178,14 +212,29 @@ describe('progress and reveal', () => {
     await rig.deal.execute({ userId: USER_A, now: NOW });
     const sentAfterDeal = rig.sent.length;
 
-    const view = await rig.progress.execute({ userId: USER_A, percent: 60, now: at(1000) });
+    const view = await rig.progress.execute({
+      userId: USER_A,
+      percent: 60,
+      cells: [4, 8, 4],
+      now: at(1000),
+    });
     expect(view.scratchPercent).toBe(60);
+    expect(view.yourScratchPercent).toBe(60);
+    expect(view.partnerScratchPercent).toBe(0);
+    expect(view.scratchMask).toEqual([4, 8]);
     expect(rig.sent.length).toBeGreaterThan(sentAfterDeal);
 
     const sentAfterProgress = rig.sent.length;
     const lower = await rig.progress.execute({ userId: USER_B, percent: 20, now: at(2000) });
     expect(lower.scratchPercent).toBe(60);
-    expect(rig.sent.length).toBe(sentAfterProgress);
+    expect(lower.yourScratchPercent).toBe(20);
+    expect(lower.partnerScratchPercent).toBe(60);
+    expect(rig.sent.length).toBeGreaterThan(sentAfterProgress);
+
+    const viewA = await rig.get.execute({ userId: USER_A, now: at(2500) });
+    expect(viewA.yourScratchPercent).toBe(60);
+    expect(viewA.partnerScratchPercent).toBe(20);
+    expect(viewA.scratchMask).toEqual([4, 8]);
   });
 
   it('refuses progress without a live card and bad percents', async () => {
@@ -264,5 +313,143 @@ describe('foil, next deal, and reset', () => {
     expect(view.surpriseText).toBeNull();
     expect(view.roundsPlayed).toBe(1);
     expect(view.foilTheme).toBe('silver');
+    expect(view.scratchMask).toEqual([]);
+    expect(view.yourScratchPercent).toBe(0);
+  });
+
+  it('asks the partner to confirm an active shared reset', async () => {
+    const rig = makeRig({ home: linkedHome, random: () => 0 });
+    await rig.deal.execute({ userId: USER_A, now: NOW });
+    const asked = await rig.reset.execute({ userId: USER_A, now: at(1000) });
+    expect(asked.phase).toBe('active');
+    expect(asked.resetRequestedByMe).toBe(true);
+    const partner = await rig.get.execute({ userId: USER_B, now: at(1500) });
+    expect(partner.resetRequestedByPartner).toBe(true);
+    const confirmed = await rig.reset.execute({ userId: USER_B, now: at(2000) });
+    expect(confirmed.phase).toBe('idle');
+  });
+
+  it('clears a revealed card back to the lobby on a fresh visit', async () => {
+    const rig = makeRig({ home: linkedHome, random: () => 0 });
+    await rig.deal.execute({ userId: USER_A, now: NOW });
+    await rig.reveal.execute({ userId: USER_A, percent: 80, now: at(1000) });
+    const view = await rig.fresh.execute({ userId: USER_B, now: at(2000) });
+    expect(view.phase).toBe('idle');
+    expect(view.surpriseText).toBeNull();
+    expect(view.roundsPlayed).toBe(1);
+  });
+});
+
+describe('partner-created, daily, occasion, and history', () => {
+  it('hides a partner-created message and lets only the recipient scratch', async () => {
+    const rig = makeRig({ home: linkedHome });
+    const created = await rig.createPartner.execute({
+      userId: USER_A,
+      message: '  Meet me after work  ',
+      category: 'Sweet Notes',
+      foilTheme: 'rose',
+      now: NOW,
+    });
+    expect(created.phase).toBe('active');
+    expect(created.cardType).toBe('partner_created');
+    expect(created.surpriseText).toBeNull();
+    expect(created.canScratch).toBe(false);
+    expect(created.recipientMe).toBe(false);
+
+    const recipient = await rig.get.execute({ userId: USER_B, now: NOW });
+    expect(recipient.recipientMe).toBe(true);
+    expect(recipient.canScratch).toBe(true);
+    expect(recipient.surpriseText).toBeNull();
+
+    await expect(
+      rig.progress.execute({ userId: USER_A, percent: 20, now: at(1000) }),
+    ).rejects.toBeInstanceOf(AuthorizationError);
+
+    const scratched = await rig.progress.execute({
+      userId: USER_B,
+      percent: 55,
+      cells: [2, 3],
+      now: at(2000),
+    });
+    expect(scratched.yourScratchPercent).toBe(55);
+
+    await expect(rig.reset.execute({ userId: USER_A, now: at(2500) })).rejects.toBeInstanceOf(
+      AuthorizationError,
+    );
+
+    const revealed = await rig.reveal.execute({ userId: USER_B, percent: 55, now: at(3000) });
+    expect(revealed.surpriseText).toBe('Meet me after work');
+    const author = await rig.get.execute({ userId: USER_A, now: at(3500) });
+    expect(author.surpriseText).toBe('Meet me after work');
+  });
+
+  it('deals one deterministic daily card and refuses a second deal that day', async () => {
+    const rig = makeRig({ home: linkedHome });
+    const first = await rig.daily.execute({ userId: USER_A, now: NOW });
+    expect(first.cardType).toBe('daily');
+    expect(first.surpriseText).toBeNull();
+    expect(first.dailyAvailable).toBe(false);
+    await rig.reveal.execute({ userId: USER_B, percent: 80, now: at(1000) });
+    await rig.reset.execute({ userId: USER_A, now: at(2000) });
+    await expect(rig.daily.execute({ userId: USER_B, now: at(3000) })).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+  });
+
+  it('keeps revealed surprises in history after reset', async () => {
+    const rig = makeRig({ home: linkedHome, random: () => 0 });
+    await rig.deal.execute({ userId: USER_A, now: NOW });
+    await rig.reveal.execute({ userId: USER_A, percent: 80, now: at(1000) });
+    await rig.reset.execute({ userId: USER_B, now: at(2000) });
+    const history = await rig.history.execute({ userId: USER_A });
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0]?.surpriseText).toBe(BANK[0]!.text);
+    expect(history.items[0]?.cardType).toBe('shared_random');
+  });
+
+  it('does not increment the round twice when reveal is retried', async () => {
+    const rig = makeRig({ home: linkedHome, random: () => 0 });
+    await rig.deal.execute({ userId: USER_A, now: NOW });
+    await rig.reveal.execute({ userId: USER_A, percent: 80, now: at(1000) });
+    const again = await rig.reveal.execute({ userId: USER_B, percent: 90, now: at(2000) });
+    expect(again.roundsPlayed).toBe(1);
+    const history = await rig.history.execute({ userId: USER_B });
+    expect(history.items).toHaveLength(1);
+  });
+
+  it('deals an occasion card without exposing the surprise early', async () => {
+    const rig = makeRig({ home: linkedHome });
+    const view = await rig.occasion.execute({
+      userId: USER_A,
+      occasion: 'anniversary',
+      now: NOW,
+    });
+    expect(view.cardType).toBe('occasion');
+    expect(view.occasion).toBe('anniversary');
+    expect(view.surpriseText).toBeNull();
+  });
+
+  it('uses the stored timezone for the daily day key', async () => {
+    const rig = makeRig({ home: linkedHome });
+    await rig.get.execute({
+      userId: USER_A,
+      timezone: 'Asia/Kolkata',
+      now: NOW,
+    });
+    const evening = new Date('2026-12-24T20:30:00.000Z');
+    const first = await rig.daily.execute({ userId: USER_A, now: evening });
+    expect(first.cardType).toBe('daily');
+    expect(rig.sessions.byHome.get(HOME_ID)?.lastDailyKey).toBe('2026-12-25');
+  });
+
+  it('offers a birthday occasion after a partner saves their birthday', async () => {
+    const rig = makeRig({ home: linkedHome });
+    const saved = await rig.birthday.execute({
+      userId: USER_A,
+      monthDay: '12-24',
+      now: NOW,
+    });
+    expect(saved.myBirthday).toBe('12-24');
+    expect(saved.occasionAvailable).toBe('birthday');
   });
 });

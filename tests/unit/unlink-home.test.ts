@@ -76,6 +76,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
   const deletedBatteryHomes: string[] = [];
   const deletedDecisionIdeaHomes: string[] = [];
   const deletedDecisionStateHomes: string[] = [];
+  const deletedDecisionSpinHomes: string[] = [];
   const deletedCapsuleHomes: string[] = [];
   const deletedMomentHomes: string[] = [];
   const deletedOccasionHomes: string[] = [];
@@ -118,6 +119,9 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
       },
       deleteStateByHomeId: async (homeId: string) => {
         deletedDecisionStateHomes.push(homeId);
+      },
+      deleteSpinEventsByHomeId: async (homeId: string) => {
+        deletedDecisionSpinHomes.push(homeId);
       },
     } as unknown as DecisionRepository,
     capsules: {
@@ -206,6 +210,7 @@ function makeUnlinkHome(options: { home: HomeRecord | null; partnerOnline: boole
     deletedBatteryHomes,
     deletedDecisionIdeaHomes,
     deletedDecisionStateHomes,
+    deletedDecisionSpinHomes,
     deletedCapsuleHomes,
     deletedMomentHomes,
     deletedOccasionHomes,
@@ -235,6 +240,7 @@ describe('UnlinkHome', () => {
     expect(rig.deletedBatteryHomes).toEqual([HOME_ID]);
     expect(rig.deletedDecisionIdeaHomes).toEqual([HOME_ID]);
     expect(rig.deletedDecisionStateHomes).toEqual([HOME_ID]);
+    expect(rig.deletedDecisionSpinHomes).toEqual([HOME_ID]);
     expect(rig.deletedCapsuleHomes).toEqual([HOME_ID]);
     expect(rig.deletedMomentHomes).toEqual([HOME_ID]);
     expect(rig.deletedOccasionHomes).toEqual([HOME_ID]);

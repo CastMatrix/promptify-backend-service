@@ -38,6 +38,8 @@ import type {
   AddDecisionIdea,
   AskDecision,
   DeleteDecisionIdea,
+  FreshDecideRound,
+  GetDecideHistory,
   GetDecisionView,
   ResetDecision,
   SpinDecision,
@@ -65,11 +67,17 @@ import type {
   SubmitTelepathyEntry,
 } from '@/modules/couples/application/use-cases/telepathy';
 import type {
+  CreatePartnerScratch,
+  DealDailyScratch,
+  DealOccasionScratch,
   DealScratch,
+  FreshScratch,
   GetScratch,
+  GetScratchHistory,
   ReportScratchProgress,
   ResetScratch,
   RevealScratch,
+  SetScratchBirthday,
   SetScratchFoil,
 } from '@/modules/couples/application/use-cases/scratch';
 import type {
@@ -171,15 +179,21 @@ import type {
   MomentCreateBody,
   MomentParams,
   MomentResponseBody,
+  DecisionHistoryQuery,
   DecisionIdeaParams,
   DecisionTitleBody,
   TriviaAnswerBody,
   TriviaQuestionBody,
   TriviaStartBody,
+  TelepathyStartBody,
   TelepathySubmitBody,
+  ScratchBirthdayBody,
+  ScratchCustomBody,
   ScratchFoilBody,
+  ScratchOccasionBody,
   ScratchPercentBody,
   SplitSnapMemoryParams,
+  SplitSnapStartBody,
   SplitSnapSubmitBody,
   SplitSnapVaultBody,
   CodrawStrokeBody,
@@ -229,6 +243,8 @@ export class CoupleController {
       acceptDecision?: AcceptDecision;
       spinDecision?: SpinDecision;
       resetDecision?: ResetDecision;
+      freshDecideRound?: FreshDecideRound;
+      getDecideHistory?: GetDecideHistory;
       getWatchParty?: GetWatchParty;
       setWatchShow?: SetWatchShow;
       setWatchReady?: SetWatchReady;
@@ -251,6 +267,12 @@ export class CoupleController {
       revealScratch?: RevealScratch;
       setScratchFoil?: SetScratchFoil;
       resetScratch?: ResetScratch;
+      freshScratch?: FreshScratch;
+      setScratchBirthday?: SetScratchBirthday;
+      createPartnerScratch?: CreatePartnerScratch;
+      dealDailyScratch?: DealDailyScratch;
+      dealOccasionScratch?: DealOccasionScratch;
+      getScratchHistory?: GetScratchHistory;
       getSplitSnap?: GetSplitSnap;
       startSplitSnap?: StartSplitSnap;
       submitSplitSnap?: SubmitSplitSnap;
@@ -390,15 +412,11 @@ export class CoupleController {
             kind: 'snap',
             mediaKey: body.mediaKey,
             ...(body.note === undefined ? {} : { note: body.note }),
-            ...(body.voiceMediaKey === undefined
-              ? {}
-              : { voiceMediaKey: body.voiceMediaKey }),
+            ...(body.voiceMediaKey === undefined ? {} : { voiceMediaKey: body.voiceMediaKey }),
             ...(body.voiceDurationMs === undefined
               ? {}
               : { voiceDurationMs: body.voiceDurationMs }),
-            ...(body.voiceWaveform === undefined
-              ? {}
-              : { voiceWaveform: body.voiceWaveform }),
+            ...(body.voiceWaveform === undefined ? {} : { voiceWaveform: body.voiceWaveform }),
           },
     );
     sendSuccess(res, { status: 201, message: 'Memory created successfully', data: memory });
@@ -597,6 +615,28 @@ export class CoupleController {
     sendSuccess(res, { message: 'Decision reset successfully', data: view });
   };
 
+  freshDecide = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireDecide().freshDecideRound.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Decision round cleared successfully', data: view });
+  };
+
+  decideHistory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const query = (req.validated?.query as DecisionHistoryQuery | undefined) ?? {};
+    const history = await this.requireDecide().getDecideHistory.execute({
+      userId: auth.userId,
+      limit: query.limit,
+      cursor: query.cursor,
+    });
+    sendSuccess(res, {
+      message: 'Decision spin history fetched successfully',
+      data: history,
+    });
+  };
+
   watchPartyView = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
     const view = await this.requireWatchParty().getWatchParty.execute({
@@ -708,8 +748,11 @@ export class CoupleController {
 
   startTelepathy = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
+    const body = (req.validated?.body ?? {}) as TelepathyStartBody;
     const view = await this.requireTelepathy().startTelepathy.execute({
       userId: auth.userId,
+      mode: body.mode,
+      category: body.category,
     });
     sendSuccess(res, { message: 'Telepathy started successfully', data: view });
   };
@@ -719,7 +762,7 @@ export class CoupleController {
     const body = req.validated?.body as TelepathySubmitBody;
     const view = await this.requireTelepathy().submitTelepathy.execute({
       userId: auth.userId,
-      entry: body.entry,
+      choice: body.choice,
     });
     sendSuccess(res, { message: 'Telepathy answer saved successfully', data: view });
   };
@@ -744,6 +787,7 @@ export class CoupleController {
     const auth = this.requireAuth(req);
     const view = await this.requireScratch().getScratch.execute({
       userId: auth.userId,
+      timezone: typeof req.query.timezone === 'string' ? req.query.timezone : undefined,
     });
     sendSuccess(res, { message: 'Scratch card fetched successfully', data: view });
   };
@@ -762,6 +806,7 @@ export class CoupleController {
     const view = await this.requireScratch().reportScratchProgress.execute({
       userId: auth.userId,
       percent: body.percent,
+      cells: body.cells,
     });
     sendSuccess(res, { message: 'Scratch progress saved successfully', data: view });
   };
@@ -794,6 +839,62 @@ export class CoupleController {
     sendSuccess(res, { message: 'Scratch card reset successfully', data: view });
   };
 
+  freshScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireScratch().freshScratch.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Scratch card returned to the lobby', data: view });
+  };
+
+  setScratchBirthday = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchBirthdayBody;
+    const view = await this.requireScratch().setScratchBirthday.execute({
+      userId: auth.userId,
+      monthDay: body.monthDay,
+    });
+    sendSuccess(res, { message: 'Scratch birthday saved successfully', data: view });
+  };
+
+  scratchHistory = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const history = await this.requireScratch().getScratchHistory.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Scratch history fetched successfully', data: history });
+  };
+
+  createPartnerScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchCustomBody;
+    const view = await this.requireScratch().createPartnerScratch.execute({
+      userId: auth.userId,
+      message: body.message,
+      category: body.category,
+      foilTheme: body.foilTheme,
+    });
+    sendSuccess(res, { message: 'Scratch surprise created successfully', data: view });
+  };
+
+  dealDailyScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const view = await this.requireScratch().dealDailyScratch.execute({
+      userId: auth.userId,
+    });
+    sendSuccess(res, { message: 'Daily scratch surprise dealt successfully', data: view });
+  };
+
+  dealOccasionScratch = async (req: Request, res: Response): Promise<void> => {
+    const auth = this.requireAuth(req);
+    const body = req.validated?.body as ScratchOccasionBody;
+    const view = await this.requireScratch().dealOccasionScratch.execute({
+      userId: auth.userId,
+      occasion: body.occasion,
+    });
+    sendSuccess(res, { message: 'Occasion scratch surprise dealt successfully', data: view });
+  };
+
   splitSnapView = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
     const view = await this.requireSplitSnap().getSplitSnap.execute({
@@ -804,8 +905,11 @@ export class CoupleController {
 
   startSplitSnap = async (req: Request, res: Response): Promise<void> => {
     const auth = this.requireAuth(req);
+    const body = (req.validated?.body as SplitSnapStartBody | undefined) ?? {};
     const view = await this.requireSplitSnap().startSplitSnap.execute({
       userId: auth.userId,
+      themeId: body.themeId,
+      customTheme: body.customTheme,
     });
     sendSuccess(res, { message: 'Split-snap window opened successfully', data: view });
   };
@@ -1024,13 +1128,8 @@ export class CoupleController {
     createCustomOccasion: CreateCustomOccasion;
     deleteCustomOccasion: DeleteCustomOccasion;
   } {
-    const {
-      getMoments,
-      createMoment,
-      deleteMoment,
-      createCustomOccasion,
-      deleteCustomOccasion,
-    } = this.dependencies;
+    const { getMoments, createMoment, deleteMoment, createCustomOccasion, deleteCustomOccasion } =
+      this.dependencies;
     if (
       !getMoments ||
       !createMoment ||
@@ -1201,7 +1300,10 @@ export class CoupleController {
     const auth = this.requireAuth(req);
     const query = (req.validated?.query as WishRandomQuery | undefined) ?? {};
     const excludeIds = query.exclude
-      ? query.exclude.split(',').map((id) => id.trim()).filter(Boolean)
+      ? query.exclude
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
       : [];
     const view = await this.requireWishlist().pickRandomWish.execute({
       userId: auth.userId,
@@ -1493,8 +1595,7 @@ export class CoupleController {
     openCapsule: OpenCapsule;
     deleteCapsule: DeleteCapsule;
   } {
-    const { getCapsules, createCapsule, openCapsule, deleteCapsule } =
-      this.dependencies;
+    const { getCapsules, createCapsule, openCapsule, deleteCapsule } = this.dependencies;
     if (!getCapsules || !createCapsule || !openCapsule || !deleteCapsule) {
       throw new NotFoundError('Time capsules are not available');
     }
@@ -1509,6 +1610,8 @@ export class CoupleController {
     acceptDecision: AcceptDecision;
     spinDecision: SpinDecision;
     resetDecision: ResetDecision;
+    freshDecideRound: FreshDecideRound;
+    getDecideHistory: GetDecideHistory;
   } {
     const {
       getDecisionView,
@@ -1518,6 +1621,8 @@ export class CoupleController {
       acceptDecision,
       spinDecision,
       resetDecision,
+      freshDecideRound,
+      getDecideHistory,
     } = this.dependencies;
     if (
       !getDecisionView ||
@@ -1526,7 +1631,9 @@ export class CoupleController {
       !askDecision ||
       !acceptDecision ||
       !spinDecision ||
-      !resetDecision
+      !resetDecision ||
+      !freshDecideRound ||
+      !getDecideHistory
     ) {
       throw new NotFoundError('Decision roulette is not available');
     }
@@ -1538,6 +1645,8 @@ export class CoupleController {
       acceptDecision,
       spinDecision,
       resetDecision,
+      freshDecideRound,
+      getDecideHistory,
     };
   }
 
@@ -1548,13 +1657,8 @@ export class CoupleController {
     startWatchCountdown: StartWatchCountdown;
     resetWatchParty: ResetWatchParty;
   } {
-    const {
-      getWatchParty,
-      setWatchShow,
-      setWatchReady,
-      startWatchCountdown,
-      resetWatchParty,
-    } = this.dependencies;
+    const { getWatchParty, setWatchShow, setWatchReady, startWatchCountdown, resetWatchParty } =
+      this.dependencies;
     if (
       !getWatchParty ||
       !setWatchShow ||
@@ -1616,13 +1720,8 @@ export class CoupleController {
     nextTelepathy: NextTelepathy;
     resetTelepathy: ResetTelepathy;
   } {
-    const {
-      getTelepathy,
-      startTelepathy,
-      submitTelepathy,
-      nextTelepathy,
-      resetTelepathy,
-    } = this.dependencies;
+    const { getTelepathy, startTelepathy, submitTelepathy, nextTelepathy, resetTelepathy } =
+      this.dependencies;
     if (!getTelepathy || !startTelepathy || !submitTelepathy || !nextTelepathy || !resetTelepathy) {
       throw new NotFoundError('Telepathy is not available');
     }
@@ -1642,6 +1741,12 @@ export class CoupleController {
     revealScratch: RevealScratch;
     setScratchFoil: SetScratchFoil;
     resetScratch: ResetScratch;
+    freshScratch: FreshScratch;
+    setScratchBirthday: SetScratchBirthday;
+    createPartnerScratch: CreatePartnerScratch;
+    dealDailyScratch: DealDailyScratch;
+    dealOccasionScratch: DealOccasionScratch;
+    getScratchHistory: GetScratchHistory;
   } {
     const {
       getScratch,
@@ -1650,6 +1755,12 @@ export class CoupleController {
       revealScratch,
       setScratchFoil,
       resetScratch,
+      freshScratch,
+      setScratchBirthday,
+      createPartnerScratch,
+      dealDailyScratch,
+      dealOccasionScratch,
+      getScratchHistory,
     } = this.dependencies;
     if (
       !getScratch ||
@@ -1657,7 +1768,13 @@ export class CoupleController {
       !reportScratchProgress ||
       !revealScratch ||
       !setScratchFoil ||
-      !resetScratch
+      !resetScratch ||
+      !freshScratch ||
+      !setScratchBirthday ||
+      !createPartnerScratch ||
+      !dealDailyScratch ||
+      !dealOccasionScratch ||
+      !getScratchHistory
     ) {
       throw new NotFoundError('Scratch-off is not available');
     }
@@ -1668,6 +1785,12 @@ export class CoupleController {
       revealScratch,
       setScratchFoil,
       resetScratch,
+      freshScratch,
+      setScratchBirthday,
+      createPartnerScratch,
+      dealDailyScratch,
+      dealOccasionScratch,
+      getScratchHistory,
     };
   }
 
@@ -1713,8 +1836,7 @@ export class CoupleController {
     undoCoDrawStroke: UndoCoDrawStroke;
     clearCoDraw: ClearCoDraw;
   } {
-    const { getCoDraw, addCoDrawStroke, undoCoDrawStroke, clearCoDraw } =
-      this.dependencies;
+    const { getCoDraw, addCoDrawStroke, undoCoDrawStroke, clearCoDraw } = this.dependencies;
     if (!getCoDraw || !addCoDrawStroke || !undoCoDrawStroke || !clearCoDraw) {
       throw new NotFoundError('Co-draw is not available');
     }

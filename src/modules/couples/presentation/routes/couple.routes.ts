@@ -24,6 +24,7 @@ import {
   momentCreateBodySchema,
   momentParamsSchema,
   momentResponseBodySchema,
+  decisionHistoryQuerySchema,
   decisionIdeaParamsSchema,
   decisionTitleBodySchema,
   locationBodySchema,
@@ -36,10 +37,15 @@ import {
   triviaAnswerBodySchema,
   triviaQuestionBodySchema,
   triviaStartBodySchema,
+  telepathyStartBodySchema,
   telepathySubmitBodySchema,
+  scratchBirthdayBodySchema,
+  scratchCustomBodySchema,
   scratchFoilBodySchema,
+  scratchOccasionBodySchema,
   scratchPercentBodySchema,
   splitSnapMemoryParamsSchema,
+  splitSnapStartBodySchema,
   splitSnapSubmitBodySchema,
   splitSnapVaultBodySchema,
   codrawStrokeBodySchema,
@@ -134,6 +140,12 @@ export function createCoupleRouter(input: {
   router.post('/current/decide/accept', asyncHandler(input.controller.acceptDecide));
   router.post('/current/decide/spin', asyncHandler(input.controller.spinDecide));
   router.post('/current/decide/reset', asyncHandler(input.controller.resetDecide));
+  router.post('/current/decide/fresh', asyncHandler(input.controller.freshDecide));
+  router.get(
+    '/current/decide/history',
+    validate({ query: decisionHistoryQuerySchema }),
+    asyncHandler(input.controller.decideHistory),
+  );
   router.get('/current/watch-party', asyncHandler(input.controller.watchPartyView));
   router.put(
     '/current/watch-party/show',
@@ -145,14 +157,8 @@ export function createCoupleRouter(input: {
     validate({ body: watchReadyBodySchema }),
     asyncHandler(input.controller.setWatchReady),
   );
-  router.post(
-    '/current/watch-party/start',
-    asyncHandler(input.controller.startWatchCountdown),
-  );
-  router.post(
-    '/current/watch-party/reset',
-    asyncHandler(input.controller.resetWatchParty),
-  );
+  router.post('/current/watch-party/start', asyncHandler(input.controller.startWatchCountdown));
+  router.post('/current/watch-party/reset', asyncHandler(input.controller.resetWatchParty));
   router.get('/current/trivia', asyncHandler(input.controller.triviaView));
   router.post(
     '/current/trivia/start',
@@ -172,7 +178,11 @@ export function createCoupleRouter(input: {
   router.post('/current/trivia/next', asyncHandler(input.controller.nextTrivia));
   router.post('/current/trivia/reset', asyncHandler(input.controller.resetTrivia));
   router.get('/current/telepathy', asyncHandler(input.controller.telepathyView));
-  router.post('/current/telepathy/start', asyncHandler(input.controller.startTelepathy));
+  router.post(
+    '/current/telepathy/start',
+    validate({ body: telepathyStartBodySchema }),
+    asyncHandler(input.controller.startTelepathy),
+  );
   router.post(
     '/current/telepathy/submit',
     validate({ body: telepathySubmitBodySchema }),
@@ -181,7 +191,19 @@ export function createCoupleRouter(input: {
   router.post('/current/telepathy/next', asyncHandler(input.controller.nextTelepathy));
   router.post('/current/telepathy/reset', asyncHandler(input.controller.resetTelepathy));
   router.get('/current/scratch', asyncHandler(input.controller.scratchView));
+  router.get('/current/scratch/history', asyncHandler(input.controller.scratchHistory));
   router.post('/current/scratch/deal', asyncHandler(input.controller.dealScratch));
+  router.post('/current/scratch/daily', asyncHandler(input.controller.dealDailyScratch));
+  router.post(
+    '/current/scratch/custom',
+    validate({ body: scratchCustomBodySchema }),
+    asyncHandler(input.controller.createPartnerScratch),
+  );
+  router.post(
+    '/current/scratch/occasion',
+    validate({ body: scratchOccasionBodySchema }),
+    asyncHandler(input.controller.dealOccasionScratch),
+  );
   router.post(
     '/current/scratch/progress',
     validate({ body: scratchPercentBodySchema }),
@@ -198,8 +220,18 @@ export function createCoupleRouter(input: {
     asyncHandler(input.controller.setScratchFoil),
   );
   router.post('/current/scratch/reset', asyncHandler(input.controller.resetScratch));
+  router.post('/current/scratch/fresh', asyncHandler(input.controller.freshScratch));
+  router.post(
+    '/current/scratch/birthday',
+    validate({ body: scratchBirthdayBodySchema }),
+    asyncHandler(input.controller.setScratchBirthday),
+  );
   router.get('/current/split-snap', asyncHandler(input.controller.splitSnapView));
-  router.post('/current/split-snap/start', asyncHandler(input.controller.startSplitSnap));
+  router.post(
+    '/current/split-snap/start',
+    validate({ body: splitSnapStartBodySchema }),
+    asyncHandler(input.controller.startSplitSnap),
+  );
   router.post(
     '/current/split-snap/submit',
     validate({ body: splitSnapSubmitBodySchema }),

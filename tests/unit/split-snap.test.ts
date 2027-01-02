@@ -165,6 +165,19 @@ describe('start', () => {
     );
   });
 
+  it('stores a custom theme when starting a round', async () => {
+    const rig = makeRig({ home: linkedHome });
+    const view = await rig.start.execute({
+      userId: USER_A,
+      now: NOW,
+      customTheme: 'The mess on our desks',
+    });
+    expect(view.themeId).toBe('custom');
+    expect(view.themeLabel).toBe('The mess on our desks');
+    const partner = await rig.get.execute({ userId: USER_B, now: NOW });
+    expect(partner.themeLabel).toBe('The mess on our desks');
+  });
+
   it('returns the open round on a second start and refuses unlinked play', async () => {
     const rig = makeRig({ home: linkedHome });
     await rig.start.execute({ userId: USER_A, now: NOW });

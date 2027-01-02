@@ -89,6 +89,8 @@ import {
   AskDecision,
   DecisionViews,
   DeleteDecisionIdea,
+  FreshDecideRound,
+  GetDecideHistory,
   GetDecisionView,
   ResetDecision,
   SpinDecision,
@@ -175,12 +177,18 @@ import {
   TelepathyViews,
 } from '@/modules/couples/application/use-cases/telepathy';
 import {
+  CreatePartnerScratch,
+  DealDailyScratch,
+  DealOccasionScratch,
   DealScratch,
+  FreshScratch,
   GetScratch,
+  GetScratchHistory,
   ReportScratchProgress,
   ResetScratch,
   RevealScratch,
   ScratchViews,
+  SetScratchBirthday,
   SetScratchFoil,
 } from '@/modules/couples/application/use-cases/scratch';
 import {
@@ -509,6 +517,8 @@ export async function createContainer(
   let acceptDecision: AcceptDecision | undefined;
   let spinDecision: SpinDecision | undefined;
   let resetDecision: ResetDecision | undefined;
+  let freshDecideRound: FreshDecideRound | undefined;
+  let getDecideHistory: GetDecideHistory | undefined;
   let getCapsules: GetCapsules | undefined;
   let createCapsule: CreateCapsule | undefined;
   let openCapsule: OpenCapsule | undefined;
@@ -571,6 +581,12 @@ export async function createContainer(
   let revealScratch: RevealScratch | undefined;
   let setScratchFoil: SetScratchFoil | undefined;
   let resetScratch: ResetScratch | undefined;
+  let freshScratch: FreshScratch | undefined;
+  let setScratchBirthday: SetScratchBirthday | undefined;
+  let createPartnerScratch: CreatePartnerScratch | undefined;
+  let dealDailyScratch: DealDailyScratch | undefined;
+  let dealOccasionScratch: DealOccasionScratch | undefined;
+  let getScratchHistory: GetScratchHistory | undefined;
   let getSplitSnap: GetSplitSnap | undefined;
   let startSplitSnap: StartSplitSnap | undefined;
   let submitSplitSnap: SubmitSplitSnap | undefined;
@@ -662,6 +678,11 @@ export async function createContainer(
     acceptDecision = new AcceptDecision(decisionDeps);
     spinDecision = new SpinDecision(decisionDeps);
     resetDecision = new ResetDecision(decisionDeps);
+    freshDecideRound = new FreshDecideRound(decisionDeps);
+    getDecideHistory = new GetDecideHistory({
+      decisions,
+      views: decisionViews,
+    });
   }
   if (config.features.watchParty) {
     const watchPartyViews = new WatchPartyViews({ parties: watchParties, couples });
@@ -692,7 +713,11 @@ export async function createContainer(
     createTriviaQuestion = new CreateTriviaQuestion(triviaDeps);
   }
   if (config.features.telepathy) {
-    const telepathyViews = new TelepathyViews({ sessions: telepathySessions, couples });
+    const telepathyViews = new TelepathyViews({
+      sessions: telepathySessions,
+      couples,
+      prompts: telepathyPrompts,
+    });
     const telepathyDeps = {
       sessions: telepathySessions,
       prompts: telepathyPrompts,
@@ -713,12 +738,18 @@ export async function createContainer(
       views: scratchViews,
       publisher: realtime,
     };
-    getScratch = new GetScratch({ views: scratchViews });
+    getScratch = new GetScratch({ views: scratchViews, sessions: scratchSessions });
     dealScratch = new DealScratch(scratchDeps);
     reportScratchProgress = new ReportScratchProgress(scratchDeps);
     revealScratch = new RevealScratch(scratchDeps);
     setScratchFoil = new SetScratchFoil(scratchDeps);
     resetScratch = new ResetScratch(scratchDeps);
+    freshScratch = new FreshScratch(scratchDeps);
+    setScratchBirthday = new SetScratchBirthday(scratchDeps);
+    createPartnerScratch = new CreatePartnerScratch(scratchDeps);
+    dealDailyScratch = new DealDailyScratch(scratchDeps);
+    dealOccasionScratch = new DealOccasionScratch(scratchDeps);
+    getScratchHistory = new GetScratchHistory({ sessions: scratchSessions, views: scratchViews });
   }
   if (config.features.coDraw) {
     const coDrawViews = new CoDrawViews({
@@ -975,6 +1006,8 @@ export async function createContainer(
     acceptDecision,
     spinDecision,
     resetDecision,
+    freshDecideRound,
+    getDecideHistory,
     getWatchParty,
     setWatchShow,
     setWatchReady,
@@ -997,6 +1030,12 @@ export async function createContainer(
     revealScratch,
     setScratchFoil,
     resetScratch,
+    freshScratch,
+    setScratchBirthday,
+    createPartnerScratch,
+    dealDailyScratch,
+    dealOccasionScratch,
+    getScratchHistory,
     getSplitSnap,
     startSplitSnap,
     submitSplitSnap,

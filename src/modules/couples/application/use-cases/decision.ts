@@ -270,13 +270,30 @@ export class SpinDecision {
     if (!winner.revealedAt) {
       await decisions.markIdeaRevealed(winner.id, now);
     }
+    const nextRound = state.spinRound + 1;
+    await decisions.insertSpinEvent({
+      id: randomUUID(),
+      homeId: home.id,
+      spinRound: nextRound,
+      winnerIdeaId: winner.id,
+      winnerUserId: winner.userId,
+      winnerTitle: winner.title,
+      spunByUserId: input.userId,
+      settledAt: now,
+      createdAt: now,
+      options: ideas.map((idea) => ({
+        ideaId: idea.id,
+        userId: idea.userId,
+        title: idea.title,
+      })),
+    });
     await decisions.upsertState({
       ...state,
       pendingKind: null,
       pendingByUserId: null,
       accepted: false,
       lastWinnerIdeaId: winner.id,
-      spinRound: state.spinRound + 1,
+      spinRound: nextRound,
       updatedAt: now,
     });
     await broadcastViews(views, home, publisher);
@@ -314,5 +331,124 @@ export class GetDecisionView {
 
   async execute(input: { userId: string }): Promise<DecideView> {
     return this.dependencies.views.viewFor(input.userId);
+  }
+}
+
+/**
+ * After a settled spin, leaving Decide and opening it again starts a new
+ * visit: ideas and the winner clear so both phones begin from Add an idea.
+ * Spin history and spinRound stay so later spins keep unique round numbers.
+ */
+export class FreshDecideRound {
+  constructor(private readonly dependencies: MutationDeps) {}
+
+  async execute(input: { userId: string; now?: Date }): Promise<DecideView> {
+    const { decisions, views, publisher } = this.dependencies;
+    const home = await views.requireHome(input.userId);
+    const now = input.now ?? new Date();
+    const state = await loadState(decisions, home.id, now);
+    if (!state.lastWinnerIdeaId) {
+      return views.viewFor(input.userId);
+    }
+    await decisions.deleteIdeasByHomeId(home.id);
+    await decisions.upsertState({
+      ...state,
+      pendingKind: null,
+      pendingByUserId: null,
+      accepted: false,
+      lastWinnerIdeaId: null,
+      updatedAt: now,
+    });
+    await broadcastViews(views, home, publisher);
+    return views.viewFor(input.userId);
+  }
+}
+
+export interface DecideSpinHistoryOption {
+  title: string;
+  byMe: boolean;
+  won: boolean;
+}
+
+export interface DecideSpinHistoryItem {
+  id: string;
+  spinRound: number;
+  settledAt: string;
+  winnerTitle: string;
+  winnerByMe: boolean;
+  spunByMe: boolean;
+  options: DecideSpinHistoryOption[];
+}
+
+export interface DecideSpinHistoryView {
+  items: DecideSpinHistoryItem[];
+  nextCursor: string | null;
+}
+
+function encodeHistoryCursor(settledAt: Date, id: string): string {
+  return `${settledAt.toISOString()}|${id}`;
+}
+
+export function parseHistoryCursor(
+  value: string | undefined,
+): { beforeSettledAt: Date; beforeId: string } | null {
+  if (!value) {
+    return null;
+  }
+  const [iso, id] = value.split('|');
+  if (!iso || !id) {
+    return null;
+  }
+  const beforeSettledAt = new Date(iso);
+  if (!Number.isFinite(beforeSettledAt.getTime())) {
+    return null;
+  }
+  return { beforeSettledAt, beforeId: id };
+}
+
+/** Newest-first list of every settled spin for this home. */
+export class GetDecideHistory {
+  constructor(
+    private readonly dependencies: {
+      decisions: DecisionRepository;
+      views: DecisionViews;
+    },
+  ) {}
+
+  async execute(input: {
+    userId: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<DecideSpinHistoryView> {
+    const { decisions, views } = this.dependencies;
+    const home = await views.requireHome(input.userId);
+    const limit = Math.min(50, Math.max(1, input.limit ?? 30));
+    const parsed = parseHistoryCursor(input.cursor);
+    const rows = await decisions.listSpinEventsByHomeId(home.id, {
+      limit: limit + 1,
+      beforeSettledAt: parsed?.beforeSettledAt,
+      beforeId: parsed?.beforeId,
+    });
+    const page = rows.slice(0, limit);
+    const items: DecideSpinHistoryItem[] = page.map((row) => ({
+      id: row.id,
+      spinRound: row.spinRound,
+      settledAt: row.settledAt.toISOString(),
+      winnerTitle: row.winnerTitle,
+      winnerByMe: row.winnerUserId === input.userId,
+      spunByMe: row.spunByUserId === input.userId,
+      options: (row.options ?? []).map((option) => ({
+        title: option.title,
+        byMe: option.userId === input.userId,
+        won: option.ideaId === row.winnerIdeaId,
+      })),
+    }));
+    const last = page.at(-1);
+    const hasMore = rows.length > limit;
+    return {
+      items,
+      nextCursor:
+        hasMore && last ? encodeHistoryCursor(last.settledAt, last.id) : null,
+    };
   }
 }

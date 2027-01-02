@@ -215,6 +215,7 @@ export class UnlinkHome {
       await this.dependencies.batteries.deleteByHomeId(home.id, ctx);
       await this.dependencies.decisions.deleteIdeasByHomeId(home.id, ctx);
       await this.dependencies.decisions.deleteStateByHomeId(home.id, ctx);
+      await this.dependencies.decisions.deleteSpinEventsByHomeId(home.id, ctx);
       await this.dependencies.watchParties.deleteByHomeId(home.id, ctx);
       await this.dependencies.triviaSessions.deleteByHomeId(home.id, ctx);
       await this.dependencies.telepathySessions.deleteByHomeId(home.id, ctx);

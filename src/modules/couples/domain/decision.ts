@@ -42,6 +42,28 @@ export function assertValidDecisionTitle(title: unknown): asserts title is strin
   }
 }
 
+/** One idea that sat on the wheel when a spin settled. */
+export interface DecisionSpinOptionRecord {
+  ideaId: string;
+  userId: string;
+  title: string;
+}
+
+/** One settled spin — kept forever so the couple can revisit past winners. */
+export interface DecisionSpinEventRecord {
+  id: string;
+  homeId: string;
+  spinRound: number;
+  winnerIdeaId: string;
+  winnerUserId: string;
+  winnerTitle: string;
+  spunByUserId: string;
+  settledAt: Date;
+  createdAt: Date;
+  /** All ideas that were on the wheel for this spin, including the winner. */
+  options: DecisionSpinOptionRecord[];
+}
+
 export function emptyDecisionState(homeId: string, now: Date): DecisionStateRecord {
   return {
     homeId,

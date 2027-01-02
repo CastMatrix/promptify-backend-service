@@ -188,9 +188,7 @@ export const decisionTitleBodySchema = z
   .strict();
 
 /** REST body for opening a spin/reset ask. */
-export const decisionAskBodySchema = z
-  .object({ kind: z.enum(['spin', 'reset']) })
-  .strict();
+export const decisionAskBodySchema = z.object({ kind: z.enum(['spin', 'reset']) }).strict();
 
 /** REST body for picking the watch-party platform and show name (title may be empty). */
 export const watchShowBodySchema = z
@@ -210,7 +208,7 @@ export const triviaAnswerBodySchema = z
 
 /** REST body for dealing a trivia round in one mode, optionally one category. */
 export const triviaStartBodySchema = z.preprocess(
-  value => value ?? {},
+  (value) => value ?? {},
   z
     .object({
       mode: z.enum(['daily', 'battle', 'memory', 'category']).optional(),
@@ -227,19 +225,76 @@ export const triviaQuestionBodySchema = z
   })
   .strict();
 
-/** REST body for locking in a telepathy entry: one short secret answer. */
+/** REST body for starting a telepathy round. */
+export const telepathyStartBodySchema = z.preprocess(
+  (value) => value ?? {},
+  z
+    .object({
+      mode: z.enum(['daily', 'deep', 'fun']).optional(),
+      category: z.enum(['romance', 'fun', 'everyday', 'future', 'memories', 'deep']).optional(),
+    })
+    .strict(),
+);
+
+/** REST body for locking in a telepathy choice: one of the four answers. */
 export const telepathySubmitBodySchema = z
-  .object({ entry: z.string().trim().min(1).max(60) })
+  .object({ choice: z.number().int().min(0).max(3) })
   .strict();
 
 /** REST body for scratch-off progress and reveal: the rubbed percent. */
 export const scratchPercentBodySchema = z
-  .object({ percent: z.number().int().min(0).max(100) })
+  .object({
+    percent: z.number().int().min(0).max(100),
+    cells: z.array(z.number().int().min(0).max(431)).max(432).optional(),
+  })
   .strict();
 
 /** REST body for picking the scratch-off foil colour. */
 export const scratchFoilBodySchema = z
   .object({ foilTheme: z.enum(['gold', 'silver', 'rose']) })
+  .strict();
+
+/** REST body for a partner-created scratch card. */
+export const scratchCustomBodySchema = z
+  .object({
+    message: z.string(),
+    category: z.enum(['Sweet Notes', 'Little Dates', 'At-Home Treats']),
+    foilTheme: z.enum(['gold', 'silver', 'rose']),
+  })
+  .strict();
+
+/** REST body for an occasion scratch card. */
+export const scratchOccasionBodySchema = z
+  .object({
+    occasion: z.enum(['anniversary', 'valentine', 'birthday', 'milestone', 'memory']),
+  })
+  .strict();
+
+/** REST body for saving the caller's scratch-off birthday as MM-DD. */
+export const scratchBirthdayBodySchema = z
+  .object({
+    monthDay: z.string().regex(/^\d{2}-\d{2}$/),
+  })
+  .strict();
+
+/** Optional theme when opening a split-snap round (preset id or custom wording). */
+export const splitSnapStartBodySchema = z
+  .object({
+    themeId: z
+      .enum([
+        'smile',
+        'currentView',
+        'eating',
+        'remindsUs',
+        'sky',
+        'hands',
+        'morning',
+        'togetherThing',
+        'custom',
+      ])
+      .optional(),
+    customTheme: z.string().trim().min(3).max(80).optional(),
+  })
   .strict();
 
 /** REST body for posting a split-snap: one uploaded photo and the camera used. */
@@ -321,6 +376,13 @@ export const decisionIdeaParamsSchema = z.object({
   ideaId: z.string().uuid(),
 });
 
+export const decisionHistoryQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).optional(),
+    cursor: z.string().trim().min(3).max(80).optional(),
+  })
+  .strict();
+
 /** REST body for sealing a time capsule (letter text or a photo key). */
 export const capsuleCreateBodySchema = z
   .object({
@@ -343,7 +405,10 @@ const wishWriteFields = {
   ownership: z.enum(['me', 'partner', 'both']).optional(),
   visibility: z.enum(['private', 'shared', 'secret']).optional(),
   priority: z.enum(['someday', 'soon', 'must']).optional(),
-  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  targetDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   estimatedBudget: z.number().int().min(0).max(10_000_000).optional(),
   currency: z.string().trim().max(8).optional(),
   location: z.string().trim().max(120).optional(),
@@ -441,7 +506,10 @@ const mapMemoryWriteFields = {
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(['private', 'partner', 'shared']).optional(),
-  memoryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  memoryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   capturedAt: z.string().datetime().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
@@ -510,7 +578,10 @@ export const mapTimelineQuerySchema = z.object({
 });
 
 export const mapReliveQuerySchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 });
 
 export const mapPlaceSearchQuerySchema = z.object({
@@ -632,14 +703,20 @@ export type BatteryBody = z.infer<typeof batteryBodySchema>;
 export type DecisionTitleBody = z.infer<typeof decisionTitleBodySchema>;
 export type DecisionAskBody = z.infer<typeof decisionAskBodySchema>;
 export type DecisionIdeaParams = z.infer<typeof decisionIdeaParamsSchema>;
+export type DecisionHistoryQuery = z.infer<typeof decisionHistoryQuerySchema>;
 export type WatchShowBody = z.infer<typeof watchShowBodySchema>;
 export type WatchReadyBody = z.infer<typeof watchReadyBodySchema>;
 export type TriviaAnswerBody = z.infer<typeof triviaAnswerBodySchema>;
 export type TriviaStartBody = z.infer<typeof triviaStartBodySchema>;
 export type TriviaQuestionBody = z.infer<typeof triviaQuestionBodySchema>;
+export type TelepathyStartBody = z.infer<typeof telepathyStartBodySchema>;
 export type TelepathySubmitBody = z.infer<typeof telepathySubmitBodySchema>;
 export type ScratchPercentBody = z.infer<typeof scratchPercentBodySchema>;
 export type ScratchFoilBody = z.infer<typeof scratchFoilBodySchema>;
+export type ScratchCustomBody = z.infer<typeof scratchCustomBodySchema>;
+export type ScratchOccasionBody = z.infer<typeof scratchOccasionBodySchema>;
+export type ScratchBirthdayBody = z.infer<typeof scratchBirthdayBodySchema>;
+export type SplitSnapStartBody = z.infer<typeof splitSnapStartBodySchema>;
 export type SplitSnapSubmitBody = z.infer<typeof splitSnapSubmitBodySchema>;
 export type SplitSnapMemoryParams = z.infer<typeof splitSnapMemoryParamsSchema>;
 export type SplitSnapVaultBody = z.infer<typeof splitSnapVaultBodySchema>;
