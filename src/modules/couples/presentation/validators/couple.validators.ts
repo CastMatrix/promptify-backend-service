@@ -10,8 +10,9 @@ import {
   MEETUP_TITLE_MAX_LENGTH,
   MILESTONE_MAX_LENGTH,
   NOTE_MAX_LENGTH,
-  REACTION_EMOJI,
   isMoodPair,
+  isReactionEmoji,
+  REACTION_EMOJI_MAX_LENGTH,
 } from '@/modules/couples/domain/catalog';
 import { MAX_AUDIO_BYTES } from '@/modules/vinyl/domain/rules';
 
@@ -109,7 +110,12 @@ export const moodBodySchema = z
 
 export const reactionBodySchema = z
   .object({
-    emoji: z.enum(REACTION_EMOJI),
+    emoji: z
+      .string()
+      .trim()
+      .min(1)
+      .max(REACTION_EMOJI_MAX_LENGTH)
+      .refine(isReactionEmoji, 'Reaction must be an emoji'),
   })
   .strict();
 

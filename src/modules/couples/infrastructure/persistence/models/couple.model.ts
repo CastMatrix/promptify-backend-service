@@ -245,7 +245,7 @@ export function initCoupleModels(sequelize: Sequelize): void {
       voiceDurationMs: { type: DataTypes.INTEGER, allowNull: true },
       voiceWaveform: { type: DataTypes.JSONB, allowNull: true },
       questionId: { type: DataTypes.UUID, allowNull: true },
-      reactionEmoji: { type: DataTypes.STRING(16), allowNull: true },
+      reactionEmoji: { type: DataTypes.STRING(32), allowNull: true },
       createdAt: { type: DataTypes.DATE, allowNull: false },
       updatedAt: { type: DataTypes.DATE, allowNull: false },
     },

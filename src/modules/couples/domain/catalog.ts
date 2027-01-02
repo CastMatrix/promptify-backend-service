@@ -8,6 +8,7 @@ export const MOODS = [
 ] as const;
 
 export const REACTION_EMOJI = ['❤️', '🔥', '🥰', '😂', '😢'] as const;
+export const REACTION_EMOJI_MAX_LENGTH = 32;
 
 export const SNAP_PRESETS = {
   window: { id: 'window', label: 'Window light', color: '#FFD7B5' },
@@ -31,6 +32,21 @@ export const PRESENCE_WINDOW_MS = 2 * 60 * 1000;
 
 export function isMoodPair(emoji: string, label: string): boolean {
   return MOODS.some((mood) => mood.emoji === emoji && mood.label === label);
+}
+
+/** True when the value is one keypad emoji, including flags, skin tones, and ZWJ sequences. */
+export function isReactionEmoji(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > REACTION_EMOJI_MAX_LENGTH) {
+    return false;
+  }
+  if (/^(?:\d|#|\*)\uFE0F?\u20E3$/u.test(trimmed)) {
+    return true;
+  }
+  if (/[\p{L}\p{N}]/u.test(trimmed)) {
+    return false;
+  }
+  return /\p{Extended_Pictographic}/u.test(trimmed) || /^\p{Regional_Indicator}{2}$/u.test(trimmed);
 }
 
 export function snapPreset(id: string): (typeof SNAP_PRESETS)[SnapId] | null {
